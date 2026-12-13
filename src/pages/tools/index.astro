@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import AiVisibilityScanner from '../../components/interactive/AiVisibilityScanner.tsx';
 import KeywordValueCleaner from '../../components/interactive/KeywordValueCleaner.tsx';
 import QuoteDrawer from '../../components/interactive/QuoteDrawer.tsx';
+import TitaniumAuditScanner from '../../components/interactive/TitaniumAuditScanner.tsx';
 import { SITE } from '../../config/site';
 ---
 
@@ -30,6 +31,12 @@ import { SITE } from '../../config/site';
     <div class="mono-label mb-2">Tool 02 · Keyword Value Cleaner</div>
     <h2 class="text-xl font-bold mb-3">工业产品词 B2B 商业价值清洗器</h2>
     <KeywordValueCleaner client:load />
+  </section>
+
+  <section class="mx-auto max-w-7xl px-4 pb-8" id="titanium-audit">
+    <div class="mono-label mb-2">Tool 03 · Titanium Vertical Audit</div>
+    <h2 class="text-xl font-bold mb-3">钛材与精密加工垂直版 · 供应端实体评分卡</h2>
+    <TitaniumAuditScanner client:load />
   </section>
 
   <QuoteDrawer client:load />
