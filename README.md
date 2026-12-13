@@ -32,10 +32,10 @@ npx astro check  # TypeScript 类型检查
 - `brand` / `legalName`：品牌名与公司主体（当前占位 `NEXFORGE INDUSTRIAL`）
 - `siteUrl`：正式域名（影响 canonical 与 Organization JSON-LD）
 - `contact.*`：邮箱 / 微信 / WhatsApp
-- `rfqEndpoint`：表单提交端点，默认 `/api/rfq`（Cloudflare Pages Function）
+- `rfqEndpoint`：表单提交端点，默认 `/api/rfq`（Cloudflare Worker）
 
 ## 表单接收
-- `functions/api/rfq.ts`：Cloudflare Pages Function，接收 RFQ JSON。
+- `src/worker.ts`：Cloudflare Worker 入口，处理 `/api/rfq`，其余请求交由 `ASSETS` 静态资源绑定。
 - 设置环境变量 `RFQ_WEBHOOK_URL`（飞书 / 企业微信 / 自建 CRM）即自动转发；未设置时仅打印日志。
 - 若使用 PHP 主机：将 `PUBLIC_RFQ_ENDPOINT` 指向 `/submit-rfq.php`。
 

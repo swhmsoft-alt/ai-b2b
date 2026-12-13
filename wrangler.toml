@@ -1,7 +1,11 @@
 name = "ai-b2b"
 compatibility_date = "2026-12-01"
-pages_build_output_dir = "dist"
+main = "src/worker.ts"
 
-# Pages Functions 位于 functions/ 目录，会被自动编译为 /api/rfq 路由
-# RFQ Webhook 密钥用以下命令设置：
-#   npx wrangler pages secret put RFQ_WEBHOOK_URL --project-name ai-b2b
+# 静态资源由 Astro 构建产物 dist 提供
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+
+# RFQ Webhook 地址通过环境变量注入：
+#   npx wrangler secret put RFQ_WEBHOOK_URL
