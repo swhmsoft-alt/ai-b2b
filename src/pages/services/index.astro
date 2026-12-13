@@ -1,0 +1,107 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import QuoteDrawer from '../../components/interactive/QuoteDrawer.tsx';
+import { SITE } from '../../config/site';
+
+const modules = [
+  {
+    no: '01',
+    title: '海外高转化工业独立站与 GEO/SEO 基建',
+    problem: '工厂官网像十年前的黄页，欧美买家不信任、不敢发图纸。',
+    deliver: [
+      '英文工业独立站重构：信息架构 / 技术参数表 / 证书与检测报告呈现',
+      'Schema.org + OpenGraph 结构化数据接入，AI 引擎可抓取性基线达标',
+      'RFQ 工程：图纸上传、MOQ / 交期 / 认证前置门槛',
+      '目标市场多语言与合规基线（欧盟 CE / RoHS / REACH，北美 ASTM 体系）',
+    ],
+    kpi: ['可抓取性评分 ≥ 80', '首屏 RFQ 转化率', '有效询盘占比'],
+  },
+  {
+    no: '02',
+    title: '全球采购商搜索与 AI 引用占领计划',
+    problem: '只押注 Google 排名与竞价，采购商已改用 AI 问答找供应商。',
+    deliver: [
+      '语义集群算法：按材质 / 工艺 / 公差 / 标准生成采购意图词簇',
+      'DIN 标准区（欧洲）与 ASTM 标准区（北美）双市场词库拆分',
+      'AI 问答推荐位内容结构改造，覆盖验厂、材料合规、交付周期维度',
+      'Spec-Graph 页面矩阵批量生产与内链拓扑编排',
+    ],
+    kpi: ['AI 引用命中率', '长尾词覆盖量', '引用位平均排名'],
+  },
+  {
+    no: '03',
+    title: '高精准 RFQ 线索培育与数据归因',
+    problem: '表单形同虚设，C 端散单与中间商淹没真实 OEM 需求。',
+    deliver: [
+      '工程级 RFQ 筛选漏斗：前置图纸 / 起订量 / 认证 / 终端用途',
+      '海外买家背景识别与公司实体核验，剔除贸易商与零售流量',
+      '直连终端 OEM 采购与工程研发决策人的触达链路',
+      '询盘 → 报价 → 成交的全链路数据归因看板',
+    ],
+    kpi: ['有效 RFQ 率', 'MQL→SQL 转化', '归因可追溯率'],
+  },
+];
+---
+
+<BaseLayout
+  title={`核心营销服务 | ${SITE.brand}`}
+  description="出海制造企业的高客单价全案：工业独立站与 GEO/SEO 基建、AI 引用占领计划、高精准 RFQ 线索培育与数据归因。"
+>
+  <section class="mx-auto max-w-7xl px-4 pt-8 pb-6">
+    <div class="mono-label mb-2">Services</div>
+    <h1 class="text-3xl sm:text-4xl font-bold leading-tight max-w-3xl">
+      高客单价出海全案：<span class="text-signal">人工专家 + 算法驱动</span> 的三段式交付
+    </h1>
+    <p class="text-sm text-steel mt-3 max-w-2xl leading-relaxed">
+      我们不接受"上线即结束"。每一个模块都以可量化的工业指标验收，并把过程沉淀为工厂可复用的数字资产。
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-4 pb-6 space-y-3">
+    {
+      modules.map((m) => (
+        <article class="card p-5">
+          <div class="grid gap-4 lg:grid-cols-12">
+            <div class="lg:col-span-4 space-y-2">
+              <div class="mono-data text-3xl text-signal/40">{m.no}</div>
+              <h2 class="text-lg font-bold leading-snug">{m.title}</h2>
+              <p class="text-sm text-steel leading-relaxed">痛点：{m.problem}</p>
+            </div>
+            <div class="lg:col-span-5">
+              <div class="mono-label mb-2">Deliverables</div>
+              <ul class="space-y-1.5">
+                {m.deliver.map((d) => (
+                  <li class="text-sm text-ice flex gap-2">
+                    <span class="text-signal">▸</span>
+                    <span>{d}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div class="lg:col-span-3">
+              <div class="mono-label mb-2">Acceptance KPIs</div>
+              <div class="space-y-1.5">
+                {m.kpi.map((k) => (
+                  <div class="border border-slate-line rounded px-2.5 py-1.5 mono-data text-[11px] text-ice">{k}</div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </article>
+      ))
+    }
+  </section>
+
+  <section class="mx-auto max-w-7xl px-4 pb-8">
+    <div class="card p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div>
+        <div class="mono-label">Next Step</div>
+        <h2 class="text-lg font-bold mt-1">先做一次免费 AI 可见度诊断，再决定是否合作</h2>
+        <p class="text-sm text-steel mt-1">输入你的官网与核心产品词，30 秒看到差距。</p>
+      </div>
+      <a href="/tools/" class="btn-primary">开始诊断</a>
+    </div>
+  </section>
+
+  <QuoteDrawer client:load />
+</BaseLayout>

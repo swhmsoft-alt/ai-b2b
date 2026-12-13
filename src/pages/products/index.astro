@@ -1,0 +1,68 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import KeywordValueCleaner from '../../components/interactive/KeywordValueCleaner.tsx';
+import QuoteDrawer from '../../components/interactive/QuoteDrawer.tsx';
+import { SITE } from '../../config/site';
+
+const products = [
+  {
+    no: 'TOOL_01',
+    name: '海外买家 AI 搜索可见度模拟器',
+    desc: '输入官网域名、核心产品词与目标市场，模拟大模型检索逻辑，输出结构化数据完整度、AI 引擎可抓取性评分与竞品引用对比。',
+    href: '/tools/ai-visibility-audit/',
+    cta: '打开诊断工作台',
+  },
+  {
+    no: 'TOOL_02',
+    name: '工业产品词 B2B 商业价值清洗器',
+    desc: '粘贴 5-10 个正在投流或优化的英文关键词，自动打标签并给出高价值 OEM 改写建议。',
+    href: '/tools/#keyword-cleaner',
+    cta: '立即清洗关键词',
+  },
+  {
+    no: 'TOOL_03',
+    name: 'RFQ 线索质量过滤器',
+    desc: '在询盘进入 CRM 前完成图纸齐套度、MOQ 门槛与买家实体核验，剔除 C 端散单与中间商。',
+    href: '/services/',
+    cta: '了解交付方式',
+  },
+];
+---
+
+<BaseLayout
+  title={`AI 提效工具 | ${SITE.brand}`}
+  description="面向出海制造企业的纯前端 AI 工具：AI 搜索可见度模拟器、工业关键词商业价值清洗器、RFQ 线索质量过滤器。"
+>
+  <section class="mx-auto max-w-7xl px-4 pt-8 pb-6">
+    <div class="mono-label mb-2">AI Products</div>
+    <h1 class="text-3xl sm:text-4xl font-bold leading-tight max-w-3xl">
+      前期不接昂贵后端 API，<span class="text-signal">纯前端规则引擎</span>先验证转化
+    </h1>
+    <p class="text-sm text-steel mt-3 max-w-2xl leading-relaxed">
+      零服务器成本、响应极快、结果确定可复现。等留资率被验证后，再把规则替换为真实算法后端接口。
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-4 pb-6">
+    <div class="bento-grid">
+      {
+        products.map((p) => (
+          <a href={p.href} class="card card-hover p-4 lg:col-span-4 space-y-2 block">
+            <div class="mono-data text-xs text-steel">{p.no}</div>
+            <h2 class="text-base font-bold leading-snug">{p.name}</h2>
+            <p class="text-sm text-steel leading-relaxed">{p.desc}</p>
+            <span class="mono-label text-signal">{p.cta} →</span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-4 pb-8" id="keyword-cleaner">
+    <div class="mono-label mb-2">Live Demo · TOOL_02</div>
+    <h2 class="text-xl font-bold mb-3">工业产品词 B2B 商业价值清洗器</h2>
+    <KeywordValueCleaner client:load />
+  </section>
+
+  <QuoteDrawer client:load />
+</BaseLayout>

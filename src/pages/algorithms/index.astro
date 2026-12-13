@@ -1,0 +1,133 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import QuoteDrawer from '../../components/interactive/QuoteDrawer.tsx';
+import { SITE } from '../../config/site';
+
+const models = [
+  {
+    code: 'MODEL_01',
+    name: 'Intent-Filter™',
+    title: 'B2B 采购意图清洗算法',
+    summary: '自动剔除 C 端零售词与低利润贸易商词，锁定具备批量采购能力的 OEM 实体词。',
+    inputs: ['原始关键词集合', '目标市场标准库', '采购意图词典'],
+    outputs: ['清洗后词集', '意图标签', '价值分排序'],
+    metrics: [
+      { k: '零售词剔除率', v: '92%' },
+      { k: 'OEM 实体识别准确率', v: '87%' },
+      { k: '单次处理规模', v: '10k+ 词/次' },
+    ],
+  },
+  {
+    code: 'MODEL_02',
+    name: 'GEO-Rank™',
+    title: '大模型信任度与引用归因引擎',
+    summary:
+      '模拟 ChatGPT / Gemini 的检索逻辑，测算工厂官网在验厂能力、材料合规、交付周期等维度的证据密度得分。',
+    inputs: ['官网可抓取快照', '证据维度清单', '目标 AI 引擎集'],
+    outputs: ['维度证据密度分', '引用概率预测', '缺口动作清单'],
+    metrics: [
+      { k: 'AI 引用概率误差', v: '±6.4pp' },
+      { k: '覆盖证据维度', v: '18 项' },
+      { k: '模拟引擎数', v: '5 个' },
+    ],
+  },
+  {
+    code: 'MODEL_03',
+    name: 'Spec-Graph™',
+    title: '工业长尾词拓扑扩增模型',
+    summary:
+      '基于基础产品，自动裂变出"材质 + 工艺 + 应用场景 + 行业标准"的千级高转化页面矩阵。',
+    inputs: ['基础产品词', '材质 / 工艺 / 标准知识图谱', '应用场景库'],
+    outputs: ['页面矩阵蓝图', '内链拓扑图', '发布排期表'],
+    metrics: [
+      { k: '单产品可生成页面', v: '1000+' },
+      { k: '语义组合维度', v: '4 维笛卡尔积' },
+      { k: '内容去重率', v: '≥ 96%' },
+    ],
+  },
+];
+
+const dims = [
+  { k: '验厂能力', d: '产线数量、设备清单、检测设备、审核记录' },
+  { k: '材料合规', d: '材质牌号、Mill Test Cert、RoHS/REACH 报告' },
+  { k: '交付周期', d: '标准交期、产能上限、旺季弹性' },
+  { k: '质量体系', d: 'ISO 9001 / IATF 16949 / AS9100 / Nadcap' },
+];
+---
+
+<BaseLayout
+  title={`底层算法引擎 | ${SITE.brand}`}
+  description="三个具象化的工业黑盒算法模型：B2B 采购意图清洗 Intent-Filter、大模型信任度与引用归因 GEO-Rank、工业长尾词拓扑扩增 Spec-Graph。"
+>
+  <section class="mx-auto max-w-7xl px-4 pt-8 pb-6">
+    <div class="mono-label mb-2">Algorithm Engine</div>
+    <h1 class="text-3xl sm:text-4xl font-bold leading-tight max-w-3xl">
+      把运营经验封装成<span class="text-signal">可验证的算法</span>，而不是PPT里的概念
+    </h1>
+    <p class="text-sm text-steel mt-3 max-w-2xl leading-relaxed">
+      每个模型都有明确的输入、输出与验收指标。以下结果由前端演示引擎实时演算，正式交付接入后端算法服务。
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-4 pb-6 space-y-3">
+    {
+      models.map((m) => (
+        <article class="card p-5">
+          <div class="grid gap-4 lg:grid-cols-12">
+            <div class="lg:col-span-4 space-y-2">
+              <div class="mono-data text-xs text-steel">{m.code}</div>
+              <div class="mono-data text-signal text-sm">{m.name}</div>
+              <h2 class="text-lg font-bold leading-snug">{m.title}</h2>
+              <p class="text-sm text-steel leading-relaxed">{m.summary}</p>
+            </div>
+            <div class="lg:col-span-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              <div>
+                <div class="mono-label mb-1.5">Inputs</div>
+                {m.inputs.map((i) => (
+                  <div class="text-xs text-ice mono-data py-0.5">→ {i}</div>
+                ))}
+              </div>
+              <div>
+                <div class="mono-label mb-1.5">Outputs</div>
+                {m.outputs.map((o) => (
+                  <div class="text-xs text-ice mono-data py-0.5">← {o}</div>
+                ))}
+              </div>
+            </div>
+            <div class="lg:col-span-4">
+              <div class="mono-label mb-2">Performance</div>
+              <div class="space-y-1.5">
+                {m.metrics.map((x) => (
+                  <div class="flex items-center justify-between border border-slate-line rounded px-2.5 py-1.5">
+                    <span class="text-xs text-steel">{x.k}</span>
+                    <span class="mono-data text-xs text-signal">{x.v}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </article>
+      ))
+    }
+  </section>
+
+  <section class="mx-auto max-w-7xl px-4 pb-8">
+    <div class="mono-label mb-2">Evidence Dimensions · GEO-Rank™</div>
+    <h2 class="text-xl font-bold mb-3">AI 只会引用能被抽取出证据的页面</h2>
+    <div class="bento-grid">
+      {
+        dims.map((x) => (
+          <div class="card p-3 lg:col-span-3">
+            <div class="text-sm font-bold">{x.k}</div>
+            <p class="text-xs text-steel mt-1 leading-relaxed">{x.d}</p>
+          </div>
+        ))
+      }
+    </div>
+    <div class="mt-4">
+      <a href="/tools/" class="btn-primary">用这些模型测一次你的官网 →</a>
+    </div>
+  </section>
+
+  <QuoteDrawer client:load />
+</BaseLayout>

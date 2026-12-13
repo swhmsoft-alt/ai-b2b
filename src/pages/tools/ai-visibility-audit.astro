@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AiVisibilityScanner from '../../components/interactive/AiVisibilityScanner.tsx';
+import QuoteDrawer from '../../components/interactive/QuoteDrawer.tsx';
+import { SITE } from '../../config/site';
+---
+
+<BaseLayout
+  title={`海外买家 AI 搜索可见度模拟器 | ${SITE.brand}`}
+  description="输入官网域名、核心产品词与目标市场，模拟 ChatGPT / Google AI 检索逻辑，输出 AI 推荐置信度与长尾词缺口。"
+>
+  <section class="mx-auto max-w-7xl px-4 pt-8 pb-4">
+    <div class="mono-label mb-2">AI Visibility Simulator · 带参运行</div>
+    <h1 class="text-3xl sm:text-4xl font-bold leading-tight max-w-3xl">
+      海外买家 AI 搜索可见度模拟器
+    </h1>
+    <p class="text-sm text-steel mt-3 max-w-2xl leading-relaxed">
+      30% 核心诊断数据免费可见；完整版《海外采购词缺口与 AI 引用优化方案》需解锁后发送。
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-4 pb-8">
+    <AiVisibilityScanner client:load variant="full" />
+  </section>
+
+  <QuoteDrawer client:load />
+</BaseLayout>

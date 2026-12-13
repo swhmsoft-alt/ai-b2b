@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AiVisibilityScanner from '../../components/interactive/AiVisibilityScanner.tsx';
+import KeywordValueCleaner from '../../components/interactive/KeywordValueCleaner.tsx';
+import QuoteDrawer from '../../components/interactive/QuoteDrawer.tsx';
+import { SITE } from '../../config/site';
+---
+
+<BaseLayout
+  title={`免费 AI 获客潜力测算工具 | ${SITE.brand}`}
+  description="免费前端 Demo：输入工厂官网与核心产品词，3 秒测算海外采购商 AI 搜索推荐率与 RFQ 潜力。含工业关键词商业价值清洗器。"
+>
+  <section class="mx-auto max-w-7xl px-4 pt-8 pb-4">
+    <div class="mono-label mb-2">Free Tools</div>
+    <h1 class="text-3xl sm:text-4xl font-bold leading-tight max-w-3xl">
+      不用相信我们的案例，<span class="text-signal">直接测你自己的官网</span>
+    </h1>
+    <p class="text-sm text-steel mt-3 max-w-2xl leading-relaxed">
+      所有演算在前端完成，规则来自工业语义词库与 AI 检索权重模型，同一输入始终得到同一评分。
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-4 pb-6">
+    <div class="mono-label mb-2">Tool 01 · AI Visibility & RFQ Potential</div>
+    <h2 class="text-xl font-bold mb-3">出海制造企业 AI 搜索可见度与 RFQ 潜力诊断器</h2>
+    <AiVisibilityScanner client:load variant="full" />
+  </section>
+
+  <section class="mx-auto max-w-7xl px-4 pb-8" id="keyword-cleaner">
+    <div class="mono-label mb-2">Tool 02 · Keyword Value Cleaner</div>
+    <h2 class="text-xl font-bold mb-3">工业产品词 B2B 商业价值清洗器</h2>
+    <KeywordValueCleaner client:load />
+  </section>
+
+  <QuoteDrawer client:load />
+</BaseLayout>

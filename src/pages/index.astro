@@ -1,0 +1,184 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AiVisibilityScanner from '../components/interactive/AiVisibilityScanner.tsx';
+import QuoteDrawer from '../components/interactive/QuoteDrawer.tsx';
+import { SITE } from '../config/site';
+
+const comparison = [
+  {
+    dim: '选词与内容逻辑',
+    legacy: '堆砌泛关键词、拼凑低质英文伪原创',
+    ours: '工业知识图谱算法：按材质、公差、标准（DIN/ISO/ASTM）精准匹配采购意图',
+  },
+  {
+    dim: '流量覆盖面',
+    legacy: '仅押注传统 Google 竞价或自然排名',
+    ours: 'Google SEO + AI 搜索（ChatGPT / Perplexity）双引擎引用',
+  },
+  {
+    dim: '转化与过滤机制',
+    legacy: '表单设计简陋，充斥大量 C 端散单和垃圾邮件',
+    ours: '工程级 RFQ 筛选漏斗：前置图纸/起订量/认证门槛，只收有效 B2B 询盘',
+  },
+  {
+    dim: '交付资产',
+    legacy: '只有每月几篇毫无转化率的文章报告',
+    ours: '可沉淀的数字资产 + 专属 AI 辅助工具使用权',
+  },
+];
+
+const loops = [
+  {
+    no: '01',
+    title: '海外高转化工业独立站与 GEO/SEO 基建',
+    desc: '解决工厂官网"像十年前的黄页、欧美买家不敢发图纸"的问题。重建设计语言、技术参数结构、询盘工程与多语言合规。',
+    href: '/services/',
+  },
+  {
+    no: '02',
+    title: '全球采购商搜索与 AI 引用占领计划',
+    desc: '针对欧美目标市场（德国 DIN 标准区、北美 ASTM 标准区），通过语义集群算法批量占领长尾采购词与 AI 问答推荐位。',
+    href: '/algorithms/',
+  },
+  {
+    no: '03',
+    title: '高精准 RFQ 线索培育与数据归因',
+    desc: '打通询盘表单与海外买家背景识别，过滤低质量中间商，直连终端 OEM 采购与工程研发决策人。',
+    href: '/case-studies/',
+  },
+];
+---
+
+<BaseLayout
+  title={`${SITE.brand} | 出海制造企业的营销 + 算法 + AI 询盘增长体系`}
+  description="面向出海制造企业的营销 + 算法 + AI 全案：用工业语义算法与 GEO 生成式引擎优化，把欧美采购商的高意向 RFQ 变成可归因的订单线索。"
+>
+  <!-- 首屏 -->
+  <section class="mx-auto max-w-7xl px-4 pt-8 pb-6">
+    <div class="grid gap-4 lg:grid-cols-12">
+      <div class="lg:col-span-7 space-y-4">
+        <div class="mono-label flex flex-wrap items-center gap-2">
+          <span class="text-signal">B2B Manufacturing Growth Stack</span>
+          <span class="text-steel/50">/</span>
+          <span>GEO + Industrial Semantic Engine</span>
+        </div>
+        <h1 class="text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-tight tracking-tight">
+          用工程级语义算法与 AI 矩阵，为出海制造企业重构<span class="text-signal">高精准海外 RFQ</span> 询盘增长。
+        </h1>
+        <p class="text-sm sm:text-base text-steel leading-relaxed max-w-2xl">
+          拒绝泛流量与无效询盘。我们通过自研【工业语义实体算法】与【GEO 生成式引擎优化】，让欧美采购商在 Google
+          与 ChatGPT 寻找供应商时，优先锁定你的工厂。
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <a href="/tools/" class="btn-primary">免费测算海外 AI 获客潜力</a>
+          <a href="/services/" class="btn-ghost">查看全案交付模块</a>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+          {
+            [
+              { k: '工业语义实体', v: '材质 / 工艺 / 标准' },
+              { k: '双引擎覆盖', v: 'Google + AI Search' },
+              { k: 'RFQ 前置门槛', v: '图纸 / MOQ / 认证' },
+              { k: '交付形态', v: '数字资产 + 工具权' },
+            ].map((s) => (
+              <div class="card p-2.5">
+                <div class="mono-label">{s.k}</div>
+                <div class="mono-data text-[11px] text-ice mt-1">{s.v}</div>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="lg:col-span-5">
+        <AiVisibilityScanner client:load variant="mini" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 对比表 -->
+  <section class="mx-auto max-w-7xl px-4 py-6">
+    <div class="mono-label mb-2">Comparison Matrix</div>
+    <h2 class="text-xl sm:text-2xl font-bold mb-3">传统外贸建站 / 代运营 vs 营销 + 算法 + AI 体系</h2>
+    <div class="card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[720px] text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-line bg-white/[0.03]">
+              <th class="p-3 mono-label">对比维度</th>
+              <th class="p-3 mono-label">传统外贸建站 / 代运营</th>
+              <th class="p-3 mono-label text-signal">我们的【营销 + 算法 + AI】体系</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              comparison.map((row) => (
+                <tr class="border-b border-slate-line/60 last:border-0 align-top">
+                  <td class="p-3 text-ice font-medium whitespace-nowrap">{row.dim}</td>
+                  <td class="p-3 text-steel">{row.legacy}</td>
+                  <td class="p-3 text-ice">{row.ours}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 三大业务闭环 -->
+  <section class="mx-auto max-w-7xl px-4 py-6">
+    <div class="mono-label mb-2">Delivery Loop</div>
+    <h2 class="text-xl sm:text-2xl font-bold mb-3">按制造业出海的真实获客链路拆解交付</h2>
+    <div class="bento-grid">
+      {
+        loops.map((l) => (
+          <a href={l.href} class="card card-hover p-4 lg:col-span-4 space-y-2 block">
+            <div class="mono-data text-2xl text-signal/50">{l.no}</div>
+            <h3 class="text-base font-bold leading-snug">{l.title}</h3>
+            <p class="text-sm text-steel leading-relaxed">{l.desc}</p>
+            <span class="mono-label text-signal">查看详情 →</span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- 算法壁垒 -->
+  <section class="mx-auto max-w-7xl px-4 py-6">
+    <div class="mono-label mb-2">Algorithm Stack</div>
+    <h2 class="text-xl sm:text-2xl font-bold mb-3">不是普通销售，是把运营经验封装成算法的技术专家</h2>
+    <div class="bento-grid">
+      {
+        [
+          {
+            n: 'Intent-Filter™',
+            t: 'B2B 采购意图清洗算法',
+            d: '自动剔除 C 端零售词与低利润贸易商词，锁定具备批量采购能力的 OEM 实体词。',
+          },
+          {
+            n: 'GEO-Rank™',
+            t: '大模型信任度与引用归因引擎',
+            d: '模拟 ChatGPT / Gemini 的检索逻辑，测算工厂官网在验厂能力、材料合规、交付周期等维度的证据密度得分。',
+          },
+          {
+            n: 'Spec-Graph™',
+            t: '工业长尾词拓扑扩增模型',
+            d: '基于基础产品，自动裂变出"材质 + 工艺 + 应用场景 + 行业标准"的千级高转化页面矩阵。',
+          },
+        ].map((m) => (
+          <div class="card card-hover p-4 lg:col-span-4 space-y-2">
+            <div class="mono-data text-signal text-xs">{m.n}</div>
+            <h3 class="text-base font-bold">{m.t}</h3>
+            <p class="text-sm text-steel leading-relaxed">{m.d}</p>
+          </div>
+        ))
+      }
+    </div>
+    <div class="mt-3">
+      <a href="/algorithms/" class="btn-ghost">查看算法引擎全貌 →</a>
+    </div>
+  </section>
+
+  <QuoteDrawer client:load />
+</BaseLayout>

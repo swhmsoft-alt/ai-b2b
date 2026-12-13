@@ -1,0 +1,118 @@
+---
+import '../styles/global.css';
+import { SITE, NAV_LINKS } from '../config/site';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const canonical = new URL(Astro.url.pathname, SITE.siteUrl).href;
+
+const orgJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: SITE.brand,
+  legalName: SITE.legalName,
+  url: SITE.siteUrl,
+  description,
+  email: SITE.contact.email,
+  areaServed: 'Worldwide',
+  knowsAbout: [
+    'B2B Manufacturing Lead Generation',
+    'Generative Engine Optimization (GEO)',
+    'Industrial Semantic Keyword Clustering',
+    'RFQ Qualification',
+  ],
+};
+---
+
+<!doctype html>
+<html lang={SITE.locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="canonical" href={canonical} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="theme-color" content="#060B14" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B1220'/%3E%3Cpath d='M8 23V9h6a4.5 4.5 0 010 9h-3v5z' fill='%2300E5A0'/%3E%3C/svg%3E"
+    />
+    <script type="application/ld+json" set:html={JSON.stringify(orgJsonLd)} />
+  </head>
+  <body class="min-h-screen antialiased">
+    <header class="sticky top-0 z-50 border-b border-slate-line/80 bg-abyss/85 backdrop-blur">
+      <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5">
+        <a href="/" class="flex items-center gap-2 shrink-0">
+          <span class="grid h-7 w-7 place-items-center rounded bg-signal/15 border border-signal/40 text-signal text-xs font-bold">
+            N
+          </span>
+          <span class="mono-data text-sm font-bold tracking-wide">{SITE.brandShort}</span>
+        </a>
+
+        <nav class="ml-auto hidden items-center gap-1 md:flex">
+          {
+            NAV_LINKS.map((l) => (
+              <a
+                href={l.href}
+                class="rounded px-3 py-1.5 text-[13px] text-steel transition-colors hover:bg-white/5 hover:text-ice"
+              >
+                {l.label}
+              </a>
+            ))
+          }
+        </nav>
+
+        <a href="/tools/" class="btn-primary ml-auto md:ml-0 whitespace-nowrap text-[13px]">
+          免费测算海外 AI 获客潜力
+        </a>
+      </div>
+
+      <nav class="flex gap-1 overflow-x-auto border-t border-slate-line/60 px-4 py-1.5 md:hidden">
+        {
+          NAV_LINKS.map((l) => (
+            <a href={l.href} class="whitespace-nowrap text-[12px] text-steel">
+              {l.label}
+            </a>
+          ))
+        }
+      </nav>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="mt-16 border-t border-slate-line bg-deep/60">
+      <div class="mx-auto grid max-w-7xl gap-6 px-4 py-8 md:grid-cols-4">
+        <div class="md:col-span-2 space-y-2">
+          <div class="mono-data text-sm font-bold">{SITE.brand}</div>
+          <p class="text-xs text-steel max-w-md">{SITE.tagline}</p>
+          <p class="mono-data text-[11px] text-steel/70">{SITE.legalName}</p>
+        </div>
+        <div class="space-y-1.5">
+          <div class="mono-label">Services</div>
+          <a href="/services/" class="block text-xs text-steel hover:text-signal">核心营销服务</a>
+          <a href="/algorithms/" class="block text-xs text-steel hover:text-signal">底层算法引擎</a>
+          <a href="/products/" class="block text-xs text-steel hover:text-signal">AI 提效工具</a>
+        </div>
+        <div class="space-y-1.5">
+          <div class="mono-label">Contact</div>
+          <a href={`mailto:${SITE.contact.email}`} class="block text-xs text-steel hover:text-signal">{SITE.contact.email}</a>
+          <p class="mono-data text-xs text-steel">WhatsApp {SITE.contact.whatsapp}</p>
+          <p class="mono-data text-xs text-steel">WeChat {SITE.contact.wechat}</p>
+        </div>
+      </div>
+      <div class="border-t border-slate-line/60 px-4 py-3 text-center mono-data text-[11px] text-steel/60">
+        © {new Date().getFullYear()} {SITE.brand}. All rights reserved.
+      </div>
+    </footer>
+  </body>
+</html>

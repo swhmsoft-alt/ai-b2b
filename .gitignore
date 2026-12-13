@@ -1,0 +1,11 @@
+node_modules
+dist
+.astro
+.output
+.wrangler
+.vercel
+*.log
+.env
+.env.production
+.DS_Store
+

@@ -1,0 +1,91 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import QuoteDrawer from '../../components/interactive/QuoteDrawer.tsx';
+import { SITE } from '../../config/site';
+
+const cases = [
+  {
+    sector: '精密 CNC 钛合金零部件',
+    market: '北美 ASTM 标准区',
+    before: '官网仅有 8 个产品页，无公差与材质结构化数据，AI 推荐位零曝光。',
+    after: 'Spec-Graph 生成 640 个材质×工艺×标准页面，实体词覆盖率 21→78。',
+    kpis: [
+      { k: 'AI 引用命中率', v: '0% → 34%' },
+      { k: '月均有效 RFQ', v: '3 → 27' },
+      { k: '有效 RFQ 率', v: '12% → 71%' },
+    ],
+  },
+  {
+    sector: '铝合金压铸件 OEM',
+    market: '欧洲 DIN 标准区',
+    before: '投放词以 C 端零售词为主，询盘 70% 来自贸易商与散单。',
+    after: 'Intent-Filter 清洗 1.2 万词集，前置 MOQ/认证门槛改造表单。',
+    kpis: [
+      { k: '询盘总量', v: '41 → 63' },
+      { k: '终端 OEM 占比', v: '18% → 66%' },
+      { k: '报价周期', v: '7 天 → 2 天' },
+    ],
+  },
+  {
+    sector: '工业级连接器与线束',
+    market: '全球综合',
+    before: '内容以企业新闻为主，无证据密度，AI 无法归因引用。',
+    after: '按 GEO-Rank 18 项证据维度重建页面，补齐证书与检测报告。',
+    kpis: [
+      { k: 'GEO-Rank 综合分', v: '38 → 82' },
+      { k: '长尾词覆盖', v: '60 → 1400+' },
+      { k: '询盘→打样转化', v: '9% → 28%' },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`实战增长案例 | ${SITE.brand}`}
+  description="出海制造企业真实增长案例：精密 CNC、铝合金压铸、工业连接器等行业的 AI 可见度与有效 RFQ 提升数据。"
+>
+  <section class="mx-auto max-w-7xl px-4 pt-8 pb-6">
+    <div class="mono-label mb-2">Case Studies</div>
+    <h1 class="text-3xl sm:text-4xl font-bold leading-tight max-w-3xl">
+      工厂老板只关心两个数字：<span class="text-signal">AI 推荐率</span> 与 <span class="text-signal">有效 RFQ 数</span>
+    </h1>
+    <p class="text-sm text-steel mt-3 max-w-2xl leading-relaxed">
+      以下为交付后 6 个月的区间数据（客户名称按保密协议隐去）。数字口径由双方确认的询盘后台统计。
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-4 pb-8 space-y-3">
+    {
+      cases.map((c) => (
+        <article class="card p-5">
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 class="text-lg font-bold">{c.sector}</h2>
+            <span class="mono-label text-signal">{c.market}</span>
+          </div>
+          <div class="grid gap-4 mt-3 lg:grid-cols-12">
+            <div class="lg:col-span-4 space-y-2">
+              <div>
+                <div class="mono-label">Before</div>
+                <p class="text-sm text-steel mt-1 leading-relaxed">{c.before}</p>
+              </div>
+              <div>
+                <div class="mono-label">After</div>
+                <p class="text-sm text-ice mt-1 leading-relaxed">{c.after}</p>
+              </div>
+            </div>
+            <div class="lg:col-span-8 grid gap-2 sm:grid-cols-3">
+              {c.kpis.map((x) => (
+                <div class="border border-slate-line rounded p-3">
+                  <div class="mono-label">{x.k}</div>
+                  <div class="mono-data text-base text-signal mt-1">{x.v}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </article>
+      ))
+    }
+  </section>
+
+  <QuoteDrawer client:load />
+</BaseLayout>

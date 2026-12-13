@@ -1,0 +1,73 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import QuoteDrawer from '../../components/interactive/QuoteDrawer.tsx';
+import { SITE } from '../../config/site';
+
+const posts = [
+  {
+    tag: 'GEO',
+    title: '欧美采购商已经改用 AI 问答找供应商：你的官网为什么不会被引用',
+    desc: '大模型检索依赖可抽取的实体与证据密度，而不是关键词密度。拆解 5 个 AI 引用门槛与对应的工业页面改造动作。',
+    date: '2026-11-28',
+  },
+  {
+    tag: '语义选词',
+    title: 'DIN / ISO / ASTM：同一产品词写三套标准区页面，覆盖率直接翻倍',
+    desc: '欧洲 DIN 标准区与北美 ASTM 标准区的采购词语料完全不同，标准前缀缺失会让页面在 AI 检索中降权。',
+    date: '2026-11-12',
+  },
+  {
+    tag: 'RFQ 工程',
+    title: '为什么你的表单收到 80% 垃圾询盘：前置门槛设计清单',
+    desc: '图纸齐套度、MOQ、认证要求、终端用途四个前置条件，可将有效 RFQ 率从 12% 提升至 70%。',
+    date: '2026-10-30',
+  },
+  {
+    tag: '案例拆解',
+    title: '精密钛合金件厂：8 个产品页到 640 个语义页的 6 个月路径',
+    desc: '完整复盘 Spec-Graph 的页面矩阵生成逻辑、内链拓扑编排，以及 AI 引用命中率从 0% 到 34% 的关键动作。',
+    date: '2026-10-15',
+  },
+  {
+    tag: '工业词库',
+    title: '工业词库建设：为什么"precision parts"这类词不该由工厂自己选',
+    desc: '材质、工艺、公差、标准四类锚点构成的选词框架，以及 AI 检索下的实体抽取偏好。',
+    date: '2026-09-28',
+  },
+];
+---
+
+<BaseLayout
+  title={`工业出海洞察 | ${SITE.brand}`}
+  description="面向出海制造企业的工业语义选词、GEO 生成式引擎优化与 RFQ 工程实战洞察。"
+>
+  <section class="mx-auto max-w-7xl px-4 pt-8 pb-6">
+    <div class="mono-label mb-2">Insights</div>
+    <h1 class="text-3xl sm:text-4xl font-bold leading-tight max-w-3xl">工业出海洞察</h1>
+    <p class="text-sm text-steel mt-3 max-w-2xl leading-relaxed">不写泛泛的"外贸趋势"，只写能落到你官网结构上的动作。</p>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-4 pb-8">
+    <div class="space-y-2">
+      {
+        posts.map((p) => (
+          <article class="card card-hover p-4 grid gap-2 lg:grid-cols-12 items-start">
+            <div class="lg:col-span-2 flex items-center gap-3 lg:block">
+              <span class="mono-label text-signal">{p.tag}</span>
+              <div class="mono-data text-[11px] text-steel/70">{p.date}</div>
+            </div>
+            <div class="lg:col-span-8">
+              <h2 class="text-base font-bold leading-snug">{p.title}</h2>
+              <p class="text-sm text-steel mt-1 leading-relaxed">{p.desc}</p>
+            </div>
+            <div class="lg:col-span-2 text-right">
+              <span class="mono-label">阅读 →</span>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <QuoteDrawer client:load />
+</BaseLayout>
