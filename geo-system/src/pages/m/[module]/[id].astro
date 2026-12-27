@@ -53,7 +53,7 @@ const copy = MODULE_COPY[moduleKey];
 
 const title = typeof row.title === 'string' && row.title ? row.title : row.id;
 
-const HIDDEN = new Set(['title', 'fixture']);
+const HIDDEN = new Set(['title', 'fixture', 'id']);
 const primary: [string, unknown][] = [];
 const sidebar: [string, unknown][] = [];
 const others: [string, unknown][] = [];
