@@ -1,0 +1,65 @@
+---
+/** 底部 B2B 转化横幅：纯前端校验与状态反馈，不发任何请求，不破坏静态构建。 */
+---
+
+<section class="cta-banner" id="diagnose">
+  <div class="cta-copy">
+    <h2>想知道您的网站在 ChatGPT 与 Google AI 中的引用断点？</h2>
+    <p>输入企业官网域名与联系邮箱，我们会按本沙盘的链路模型给出 AI 引用可见度诊断说明。</p>
+  </div>
+  <form class="diag-form" id="diag-form" novalidate>
+    <input
+      type="text"
+      id="diag-domain"
+      name="domain"
+      placeholder="企业官网域名，如 www.example.com"
+      autocomplete="url"
+      aria-label="企业官网域名"
+    />
+    <input
+      type="email"
+      id="diag-email"
+      name="email"
+      placeholder="联系邮箱"
+      autocomplete="email"
+      aria-label="联系邮箱"
+    />
+    <button type="submit" class="btn-cta">获取诊断</button>
+  </form>
+  <p class="diag-status" id="diag-status" role="status" aria-live="polite"></p>
+</section>
+
+<script is:inline>
+  (function () {
+    var form = document.getElementById('diag-form');
+    if (!form) return;
+    var status = document.getElementById('diag-status');
+    var domain = document.getElementById('diag-domain');
+    var email = document.getElementById('diag-email');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var d = (domain.value || '').trim();
+      var m = (email.value || '').trim();
+      var host = d.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
+      if (!host) {
+        status.textContent = '请填写企业官网域名。';
+        status.className = 'diag-status err';
+        return;
+      }
+      if (!/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(host)) {
+        status.textContent = '域名格式看起来不正确，请检查后重试。';
+        status.className = 'diag-status err';
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) {
+        status.textContent = '请填写正确的联系邮箱。';
+        status.className = 'diag-status err';
+        return;
+      }
+      status.textContent =
+        '已收到：' + host + ' · ' + m + '。当前为演示环境，未真正提交；接入交付流程后会通过该邮箱回传诊断结果。';
+      status.className = 'diag-status ok';
+      form.reset();
+    });
+  })();
+</script>

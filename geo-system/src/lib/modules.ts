@@ -184,3 +184,25 @@ export const MODULES: Record<string, ModuleDef> = {
 };
 
 export const MODULE_ORDER = Object.keys(MODULES);
+
+/** 首页商业展示文案：短名 + 面包屑名 + 一句 B2B 业务解释（仅展示用，不参与路由与数据读取） */
+export interface ModuleCopy {
+  short: string;
+  crumb: string;
+  pitch: string;
+}
+
+export const MODULE_COPY: Record<string, ModuleCopy> = {
+  scenarios: { short: '场景身份', crumb: '采购角色与场景', pitch: '定义海外采购商在 AI 搜索中的真实身份与采购任务。' },
+  demands: { short: '采购需求', crumb: 'AI 真实提问库', pitch: '把关键词、AI 提示词与客户真实问法沉淀成可检索的需求库。' },
+  intents: { short: '搜索意图', crumb: '搜索意图分析', pitch: '判断每个需求背后的意图类型，并匹配对应的内容形态。' },
+  competitors: { short: '竞争差异化', crumb: '竞争与差异化', pitch: '找出竞品缺口，提炼为什么买家该选你而不是别人。' },
+  evidences: { short: '事实证据', crumb: '事实证据链', pitch: '为每条关键结论配齐来源、数据、时间、主体、链接与冲突处理。' },
+  entities: { short: '实体权威', crumb: '实体权威档案', pitch: '让品牌、公司主体与作者资质跨平台可识别、可核验。' },
+  contents: { short: '结构化内容', crumb: '结构化内容库', pitch: '把结论前置、FAQ、表格与结构化数据写成可被摘走的内容。' },
+  indexations: { short: '索引收录', crumb: '收录与索引监测', pitch: '确认内容能被搜索引擎与 AI 爬虫找到、抓到、读懂。' },
+  citations: { short: 'AI 引用', crumb: 'AI 引用监测', pitch: '追踪内容是否被 ChatGPT / Perplexity 等平台摘录引用且不失真。' },
+  actions: { short: '转化行为', crumb: '转化与行为路径', pitch: '承接 AI 引用带来的访问，设计 CTA、落地页与复访路径。' },
+  measurements: { short: '测量实验', crumb: '实验与效果归因', pitch: '用 A/B 实验与反馈定位哪一环失效，驱动内容刷新。' },
+  compliance: { short: '合规治理', crumb: '合规与风险复核', pitch: '复核版权、隐私、时效与风险，保证链路可持续运行。' },
+};

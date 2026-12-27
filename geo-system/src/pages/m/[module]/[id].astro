@@ -1,58 +1,228 @@
 ---
 import Dashboard from '../../../layouts/Dashboard.astro';
-import { MODULES } from '../../../lib/modules';
+import { MODULES, MODULE_COPY } from '../../../lib/modules';
 import { getModuleEntries, type Row } from '../../../lib/loader';
+import { buildRelations, type RelationRef } from '../../../lib/relations';
+import {
+  METRIC_LABELS,
+  PRIMARY_FIELDS,
+  SIDEBAR_FIELDS,
+  isPillField,
+  isRelationField,
+  labelOf,
+  pillItems,
+  valueText,
+} from '../../../lib/fieldLabels';
+import '../../../styles/detail.css';
 
 interface Props {
   row: Row;
+  moduleKey: string;
+  inbound: RelationRef[];
+  outbound: RelationRef[];
 }
 
 export async function getStaticPaths() {
-  const paths: { params: { module: string; id: string }; props: { row: Row } }[] = [];
+  const rowsByModule: Record<string, Row[]> = {};
   for (const key of Object.keys(MODULES)) {
-    const rows = await getModuleEntries(key);
+    rowsByModule[key] = await getModuleEntries(key);
+  }
+  const relations = buildRelations(rowsByModule);
+
+  const paths: { params: { module: string; id: string }; props: Props }[] = [];
+  for (const [moduleKey, rows] of Object.entries(rowsByModule)) {
     for (const row of rows) {
-      paths.push({ params: { module: key, id: row.id }, props: { row } });
+      const key = `${moduleKey}/${row.id}`;
+      paths.push({
+        params: { module: moduleKey, id: row.id },
+        props: {
+          row,
+          moduleKey,
+          inbound: relations.inbound[key] ?? [],
+          outbound: relations.outbound[key] ?? [],
+        },
+      });
     }
   }
   return paths;
 }
 
-const moduleKey = Astro.params.module as string;
+const { row, moduleKey, inbound, outbound } = Astro.props;
 const mod = MODULES[moduleKey];
-const { row } = Astro.props;
+const copy = MODULE_COPY[moduleKey];
 
-const render = (value: unknown): string => {
-  if (value === null || value === undefined || value === '') return '—';
-  if (Array.isArray(value)) return value.length ? value.join(', ') : '—';
-  if (typeof value === 'object') return JSON.stringify(value);
-  return String(value);
-};
+const title = typeof row.title === 'string' && row.title ? row.title : row.id;
 
-const fields = Object.entries(row).filter(([key]) => key !== 'fixture');
+const HIDDEN = new Set(['title', 'fixture']);
+const primary: [string, unknown][] = [];
+const sidebar: [string, unknown][] = [];
+const others: [string, unknown][] = [];
+
+for (const [key, value] of Object.entries(row)) {
+  if (HIDDEN.has(key) || isRelationField(key)) continue;
+  if (PRIMARY_FIELDS.includes(key)) primary.push([key, value]);
+  else if (SIDEBAR_FIELDS.includes(key)) sidebar.push([key, value]);
+  else others.push([key, value]);
+}
+
+const relLabel = (moduleKeyOfRef: string): string => MODULE_COPY[moduleKeyOfRef]?.short ?? moduleKeyOfRef;
 ---
 
-<Dashboard title={row.id}>
+<Dashboard title={title}>
   <div class="crumb">
-    <a href="/">链路总览</a> / <a href={`/m/${moduleKey}/`}>{mod.label}</a> / {row.id}
+    <a href="/">链路总览</a> / <a href={`/m/${moduleKey}/`}>{copy?.crumb ?? mod.label}</a> / 详情档案
   </div>
-  <h1>{row.id}</h1>
-  <p class="meta">
-    模块 {mod.label} · 层级 L{mod.layer}
-    {row.fixture ? ' · 演示数据' : ' · 真实数据'}
-  </p>
 
-  <h2>字段</h2>
-  <div class="panel" style="padding:0">
-    <div class="kv">
+  <h1 class="detail-title">{title}</h1>
+
+  <div class="detail-dev dev-only">
+    <span class="dev-badge">{moduleKey}/{row.id}</span>
+    <span class="dev-badge">data/{moduleKey}/{row.id}.json</span>
+    <span class="dev-badge">L{mod.layer} · {mod.label}</span>
+    <span class="dev-badge">{row.fixture ? '演示数据' : '真实数据'}</span>
+  </div>
+
+  <div class="detail-grid">
+    <div class="detail-main">
       {
-        fields.map(([key, value]) => (
-          <>
-            <div class="k">{key}</div>
-            <div class="v">{render(value)}</div>
-          </>
+        primary.map(([key, value]) => (
+          <section class="biz-card">
+            <div class="biz-label">
+              {labelOf(key)}
+              <span class="dev-only field-raw">{key}</span>
+            </div>
+
+            {key === 'blocks' && Array.isArray(value) ? (
+              <ul class="block-list">
+                {(value as { type?: string; summary?: string }[]).map((b) => (
+                  <li class="block-item">
+                    <span class="block-type">{b.type ?? 'block'}</span>
+                    <span>{b.summary ?? ''}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : key === 'metric' && value && typeof value === 'object' ? (
+              <div class="metric-grid">
+                {Object.entries(value as Record<string, unknown>).map(([mk, mv]) => (
+                  <div class="metric-cell">
+                    <div class="metric-k">{METRIC_LABELS[mk] ?? mk}</div>
+                    <div class="metric-v">{mv === null || mv === undefined ? '—' : String(mv)}</div>
+                  </div>
+                ))}
+              </div>
+            ) : isPillField(key, value) ? (
+              <div class="pill-group">
+                {pillItems(moduleKey, key, value).map((p) => (
+                  <span class="cond-pill">{p}</span>
+                ))}
+              </div>
+            ) : (
+              <p class="biz-text">{valueText(moduleKey, key, value)}</p>
+            )}
+          </section>
         ))
       }
+
+      {
+        others.length > 0 && (
+          <section class="biz-card others-card">
+            <div class="biz-label">其他信息</div>
+            <div class="kv">
+              {others.map(([key, value]) => (
+                <>
+                  <div class="k">
+                    {labelOf(key)}
+                    <span class="dev-only field-raw">{key}</span>
+                  </div>
+                  <div class="v">
+                    {isPillField(key, value) ? (
+                      <div class="pill-group">
+                        {pillItems(moduleKey, key, value).map((p) => (
+                          <span class="cond-pill">{p}</span>
+                        ))}
+                      </div>
+                    ) : (
+                      valueText(moduleKey, key, value)
+                    )}
+                  </div>
+                </>
+              ))}
+            </div>
+          </section>
+        )
+      }
     </div>
+
+    <aside class="side-col">
+      <section class="profile-card">
+        <div class="profile-head">买家画像摘要</div>
+        {
+          sidebar.length > 0 ? (
+            sidebar.map(([key, value]) => (
+              <div class="profile-row">
+                <span class="profile-k">
+                  {labelOf(key)}
+                  <span class="dev-only field-raw">{key}</span>
+                </span>
+                <span class="profile-v">{valueText(moduleKey, key, value)}</span>
+              </div>
+            ))
+          ) : (
+            <div class="profile-row">
+              <span class="profile-k">暂无画像字段</span>
+            </div>
+          )
+        }
+      </section>
+
+      <section class="cta-card">
+        <div class="cta-card-title">正在拓展欧美钛加工等高门槛 B2B 客户？</div>
+        <p class="cta-card-desc">获取您的网站 GEO 断点诊断，看清在 ChatGPT 与 Google AI 中的引用断点。</p>
+        <a class="btn-cta" href="/#diagnose">获取 GEO 断点诊断</a>
+      </section>
+    </aside>
   </div>
+
+  <section class="rel-section">
+    <h2>关联业务链路</h2>
+    <div class="rel-grid">
+      <div>
+        <div class="rel-col-title">下游 · 由本记录触发</div>
+        {
+          outbound.length > 0 ? (
+            <div class="rel-list">
+              {outbound.map((r) => (
+                <a class="rel-card" href={`/m/${r.moduleKey}/${r.id}/`}>
+                  <span class="rel-mod">{relLabel(r.moduleKey)}</span>
+                  <span class="rel-title">{r.title}</span>
+                  <span class="rel-arrow">→</span>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <div class="rel-empty">暂无下游关联记录</div>
+          )
+        }
+      </div>
+
+      <div>
+        <div class="rel-col-title">上游 · 引用本记录</div>
+        {
+          inbound.length > 0 ? (
+            <div class="rel-list">
+              {inbound.map((r) => (
+                <a class="rel-card" href={`/m/${r.moduleKey}/${r.id}/`}>
+                  <span class="rel-mod">{relLabel(r.moduleKey)}</span>
+                  <span class="rel-title">{r.title}</span>
+                  <span class="rel-arrow">→</span>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <div class="rel-empty">暂无上游引用记录</div>
+          )
+        }
+      </div>
+    </div>
+  </section>
 </Dashboard>

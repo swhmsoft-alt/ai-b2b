@@ -1,10 +1,12 @@
 ---
 import Dashboard from '../layouts/Dashboard.astro';
-import ChainMap from '../components/ChainMap.astro';
-import { MODULES } from '../lib/modules';
+import StageLanes from '../components/StageLanes.astro';
+import DiagnosticCta from '../components/DiagnosticCta.astro';
+import { MODULES, MODULE_COPY } from '../lib/modules';
 import { getModuleEntries, type Row } from '../lib/loader';
 import { CHAIN_NODES, EDGE_DEFS } from '../lib/chain';
 import gapsRaw from '../generated/gaps.json';
+import '../styles/home.css';
 
 interface GapsLite {
   totals: { records: number; fixture: number; real: number; errors: number; warnings: number };
@@ -35,6 +37,8 @@ for (const it of gaps.issues) {
   warningsByModule[mod] = (warningsByModule[mod] ?? 0) + 1;
 }
 
+const statsWithWarn = stats.map((m) => ({ ...m, warnings: warningsByModule[m.key] ?? 0 }));
+
 const chainStats: Record<string, { count: number; warnings: number }> = {};
 for (const node of CHAIN_NODES) {
   chainStats[node.moduleKey] = {
@@ -51,39 +55,109 @@ const edges = EDGE_DEFS.map((def) => {
   }
   return { from: def.from, to: def.to, count: targets.size };
 });
+
+/** 节点引用计数：被下游模块引用的边计数之和（与泳道胶囊口径一致） */
+const refCounts: Record<string, number> = {};
+for (const node of CHAIN_NODES) refCounts[node.moduleKey] = 0;
+for (const e of edges) refCounts[e.to] = (refCounts[e.to] ?? 0) + e.count;
+
+/** 4 个 B2B 业务指标（全部由现有 JSON / gaps.json 在构建期计算） */
+const sixAvg = gaps.sixElement.average;
+const healthyNodes = CHAIN_NODES.filter((n) => {
+  const s = chainStats[n.moduleKey];
+  return s && s.count > 0 && s.warnings === 0;
+}).length;
+const gapCount = gaps.issues.filter((i) => i.kind === 'gap').length;
+const complianceRows = rowsByModule['compliance'] ?? [];
+const compliancePass =
+  gaps.totals.errors === 0 &&
+  complianceRows.length > 0 &&
+  complianceRows.every((r) => r.status === 'pass');
+
+const badgeOf = (m: { count: number; warnings: number }) =>
+  m.count === 0
+    ? { text: '待配置', cls: 'empty' }
+    : m.warnings > 0
+      ? { text: '存在断点', cls: 'warn' }
+      : { text: '运行正常', cls: 'ok' };
 ---
 
 <Dashboard title="链路总览">
-  <div class="crumb">GEO 闭环 · 阶段 1 全链路看图</div>
-  <h1>链路总览</h1>
-  <p class="meta">
+  <div class="crumb">GEO 战场 · B2B 实战沙盘</div>
+  <h1>AI 引用增长全链路总览</h1>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">核心证据六要素完整率</div>
+      <div class="kpi-value accent">{sixAvg}<span class="unit">/ 6</span></div>
+      <div class="kpi-note">来源 · 数据 · 时间 · 主体 · 链接 · 冲突处理</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">全链路健康节点</div>
+      <div class={`kpi-value ${healthyNodes === CHAIN_NODES.length ? 'ok' : 'warn'}`}>
+        {healthyNodes}<span class="unit">/ {CHAIN_NODES.length}</span>
+      </div>
+      <div class="kpi-note">有数据且无断点的模块数量</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">待修复链路断点</div>
+      <div class={`kpi-value ${gapCount === 0 ? 'ok' : 'danger'}`}>{gapCount}</div>
+      <div class="kpi-note">需求无承接 / 内容无证据 / 无索引或引用</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">系统合规校验状态</div>
+      <div class={`kpi-value ${compliancePass ? 'ok' : 'warn'}`}>{compliancePass ? '通过' : '需复核'}</div>
+      <div class="kpi-note">版权 · 隐私 · 时效 · 风险复核</div>
+    </div>
+  </div>
+
+  <p class="meta dev-only" style="margin-top:10px">
     已注册模块 {stats.length} 个 · 记录 {total} 条（演示 {totalFixture} / 真实 {total - totalFixture}）· 校验错误
-    {gaps.totals.errors} · 警告 {gaps.totals.warnings} · 证据六要素完整率 {gaps.sixElement.average} / 6
+    {gaps.totals.errors} · 警告 {gaps.totals.warnings} · 数据源 data/*.json
   </p>
 
   {
     totalFixture > 0 && (
-      <div class="notice">
+      <div class="notice dev-only">
         当前含演示数据 {totalFixture} 条，仅用于跑通链路；录入真实数据（fixture: false）后指标默认按真实数据统计。
       </div>
     )
   }
 
-  <h2>链路图谱</h2>
-  <ChainMap stats={chainStats} edges={edges} />
+  <h2>四阶段 B2B 价值漏斗</h2>
+  <StageLanes stats={chainStats} refCounts={refCounts} />
 
-  <h2>模块</h2>
-  <div class="grid">
+  <h2>12 个核心模块</h2>
+  <div class="mod-grid">
     {
-      stats.map((m) => (
-        <a class="card" href={`/m/${m.key}/`}>
-          <div class="k">LAYER {m.layer}</div>
-          <div class="t">{m.label}</div>
-          <div class="n">
-            {m.count} 条{m.fixture > 0 ? ` · 演示 ${m.fixture}` : ''} · 前缀 <code>{m.prefix}-</code>
-          </div>
-        </a>
-      ))
+      statsWithWarn.map((m) => {
+        const copy = MODULE_COPY[m.key];
+        const b = badgeOf(m);
+        return (
+          <a class="mod-card" href={`/m/${m.key}/`}>
+            <div class="mc-head">
+              <div>
+                <span class="mc-title">{copy?.short ?? m.key}</span>
+                <span class="mc-full dev-only">
+                  {' '}
+                  LAYER {m.layer} · {m.label}
+                </span>
+              </div>
+              <span class={`mc-badge ${b.cls}`}>{b.text}</span>
+            </div>
+            <p class="mc-pitch">{copy?.pitch}</p>
+            <div class="mc-count">
+              当前数据 <strong>{m.count}</strong> 条
+            </div>
+            <div class="mc-dev dev-only">
+              前缀 {m.prefix}- · 演示 {m.fixture} / 真实 {m.count - m.fixture}
+            </div>
+            <div class="mc-foot">进入模块配置 →</div>
+          </a>
+        );
+      })
     }
   </div>
+
+  <DiagnosticCta />
 </Dashboard>
