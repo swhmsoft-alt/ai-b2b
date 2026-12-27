@@ -1,10 +1,16 @@
 {
   "title": "海外航空航天钛加工采购商 · 选型评估阶段",
+  "enTitle": "Overseas Aerospace Titanium Buyer · Solution Evaluation Stage",
   "role": "航空航天零部件采购工程师 / 寻源经理",
+  "enRole": "Aerospace Parts Procurement Engineer / Sourcing Manager",
   "stage": "consideration",
   "task": "在 2–3 家中国钛加工供应商中筛出可做 Grade 5 精密件、能提供 EN 10204 3.1 材质证明的工厂",
+  "enTask": "Shortlist 2–3 Chinese titanium machining suppliers able to produce precision Grade 5 parts with EN 10204 3.1 material certificates.",
   "constraints": ["需按图加工（STEP/IGES）", "MOQ 与交期需明确", "签图前需 NDA 保密"],
+  "enConstraints": "Drawing-based machining (STEP/IGES); MOQ and lead time must be confirmed; NDA required before drawing release",
   "successCriteria": "拿到可核价的技术方案 + 材质证明样本 + 交期承诺",
+  "enSuccessCriteria": "Quotable technical proposal + material certificate sample + lead time commitment",
   "market": "北美 / 欧洲",
+  "enMarket": "North America / Europe",
   "fixture": true
 }

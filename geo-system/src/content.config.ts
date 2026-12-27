@@ -21,7 +21,7 @@ const demands = defineCollection({
     source: z.string(),
     volume: z.number().nullable().default(null),
     fixture,
-  }),
+  }).catchall(z.unknown()),
 });
 
 const scenarios = defineCollection({
@@ -35,7 +35,7 @@ const scenarios = defineCollection({
     successCriteria: z.string(),
     market: z.string(),
     fixture,
-  }),
+  }).catchall(z.unknown()),
 });
 
 const intents = defineCollection({
@@ -49,7 +49,7 @@ const intents = defineCollection({
     satisfactionCriteria: z.string(),
     status: z.enum(['draft', 'active', 'done']).default('draft'),
     fixture,
-  }),
+  }).catchall(z.unknown()),
 });
 
 const competitors = defineCollection({
@@ -63,7 +63,7 @@ const competitors = defineCollection({
     compareDims: z.array(z.string()).default([]),
     evidenceIds: z.array(z.string()).default([]),
     fixture,
-  }),
+  }).catchall(z.unknown()),
 });
 
 const entities = defineCollection({
@@ -77,7 +77,7 @@ const entities = defineCollection({
     description: z.string(),
     verifiedAt: z.string().nullable().default(null),
     fixture,
-  }),
+  }).catchall(z.unknown()),
 });
 
 const evidences = defineCollection({
@@ -96,7 +96,7 @@ const evidences = defineCollection({
     entityIds: z.array(z.string()).default([]),
     contentIds: z.array(z.string()).default([]),
     fixture,
-  }),
+  }).catchall(z.unknown()),
 });
 
 const contents = defineCollection({
@@ -120,7 +120,7 @@ const contents = defineCollection({
     boundary: z.string(),
     status: z.enum(['draft', 'review', 'published']).default('draft'),
     fixture,
-  }),
+  }).catchall(z.unknown()),
 });
 
 const indexations = defineCollection({
@@ -133,7 +133,7 @@ const indexations = defineCollection({
     status: z.enum(['indexed', 'not_indexed', 'blocked']),
     issues: z.array(z.string()).default([]),
     fixture,
-  }),
+  }).catchall(z.unknown()),
 });
 
 const citations = defineCollection({
@@ -148,7 +148,7 @@ const citations = defineCollection({
     checkAt: z.string(),
     fidelity: z.enum(['exact', 'partial', 'distorted']).default('exact'),
     fixture,
-  }),
+  }).catchall(z.unknown()),
 });
 
 const actions = defineCollection({
@@ -168,7 +168,7 @@ const actions = defineCollection({
     }),
     period: z.string(),
     fixture,
-  }),
+  }).catchall(z.unknown()),
 });
 
 const refTypeEnum = z.enum([
@@ -197,7 +197,7 @@ const measurements = defineCollection({
     decision: z.string(),
     createdAt: z.string(),
     fixture,
-  }),
+  }).catchall(z.unknown()),
 });
 
 const compliance = defineCollection({
@@ -211,7 +211,7 @@ const compliance = defineCollection({
     note: z.string().default(''),
     reviewedAt: z.string(),
     fixture,
-  }),
+  }).catchall(z.unknown()),
 });
 
 export const collections = {

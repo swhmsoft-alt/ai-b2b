@@ -9,12 +9,12 @@ const { title } = Astro.props;
 const pathname = Astro.url.pathname;
 const isHome = pathname === '/';
 
-/** 一级导航：严格对应现有真实路由（合规治理指向 /m/compliance/） */
+/** 一级导航：严格对应现有真实路由（合规治理指向 /m/compliance/）；中英双行 */
 const NAV = [
-  { href: '/', label: '链路总览' },
-  { href: '/gaps/', label: '断点报告' },
-  { href: '/schema/', label: '数据字典' },
-  { href: '/m/compliance/', label: '合规治理' },
+  { href: '/', label: '链路总览', en: 'Overview' },
+  { href: '/gaps/', label: '断点报告', en: 'Gap Report' },
+  { href: '/schema/', label: '数据字典', en: 'Dictionary' },
+  { href: '/m/compliance/', label: '合规治理', en: 'Compliance' },
 ];
 
 const isActive = (href: string): boolean => (href === '/' ? isHome : pathname.startsWith(href));
@@ -48,7 +48,8 @@ const diagnoseHref = isHome ? '#diagnose' : '/#diagnose';
           {
             NAV.map((item) => (
               <a href={item.href} class={isActive(item.href) ? 'active' : undefined}>
-                {item.label}
+                <span class="nav-zh">{item.label}</span>
+                <span class="nav-en">{item.en}</span>
               </a>
             ))
           }

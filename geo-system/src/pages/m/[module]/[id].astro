@@ -9,6 +9,7 @@ import {
   SIDEBAR_FIELDS,
   isPillField,
   isRelationField,
+  labelEnOf,
   labelOf,
   pillItems,
   valueText,
@@ -54,26 +55,35 @@ const copy = MODULE_COPY[moduleKey];
 const title = typeof row.title === 'string' && row.title ? row.title : row.id;
 
 const HIDDEN = new Set(['title', 'fixture', 'id']);
+const EN_KEY = /^en[A-Z]/;
 const primary: [string, unknown][] = [];
 const sidebar: [string, unknown][] = [];
 const others: [string, unknown][] = [];
 
 for (const [key, value] of Object.entries(row)) {
-  if (HIDDEN.has(key) || isRelationField(key)) continue;
+  if (HIDDEN.has(key) || isRelationField(key) || EN_KEY.test(key)) continue;
   if (PRIMARY_FIELDS.includes(key)) primary.push([key, value]);
   else if (SIDEBAR_FIELDS.includes(key)) sidebar.push([key, value]);
   else others.push([key, value]);
 }
+
+/** 字段的英文对照语料（en + 首字母大写字段名），不存在则为空串 */
+const enOf = (key: string): string => {
+  const enKey = `en${key.charAt(0).toUpperCase()}${key.slice(1)}`;
+  const v = row[enKey];
+  return typeof v === 'string' && v.trim() ? v : '';
+};
 
 const relLabel = (moduleKeyOfRef: string): string => MODULE_COPY[moduleKeyOfRef]?.short ?? moduleKeyOfRef;
 ---
 
 <Dashboard title={title}>
   <div class="crumb">
-    <a href="/">链路总览</a> / <a href={`/m/${moduleKey}/`}>{copy?.crumb ?? mod.label}</a> / 详情档案
+    <a href="/">链路总览</a> / <a href={`/m/${moduleKey}/`}>{copy?.title ?? mod.label}</a> / 详情档案
   </div>
 
   <h1 class="detail-title">{title}</h1>
+  {enOf('title') && <div class="detail-title-en">{enOf('title')}</div>}
 
   <div class="detail-dev dev-only">
     <span class="dev-badge">{moduleKey}/{row.id}</span>
@@ -89,6 +99,7 @@ const relLabel = (moduleKeyOfRef: string): string => MODULE_COPY[moduleKeyOfRef]
           <section class="biz-card">
             <div class="biz-label">
               {labelOf(key)}
+              {labelEnOf(key) && <span class="label-en">· {labelEnOf(key)}</span>}
               <span class="dev-only field-raw">{key}</span>
             </div>
 
@@ -119,6 +130,13 @@ const relLabel = (moduleKeyOfRef: string): string => MODULE_COPY[moduleKeyOfRef]
             ) : (
               <p class="biz-text">{valueText(moduleKey, key, value)}</p>
             )}
+
+            {enOf(key) && (
+              <div class="en-block">
+                <span class="en-badge">EN</span>
+                <span class="en-text">{enOf(key)}</span>
+              </div>
+            )}
           </section>
         ))
       }
@@ -132,6 +150,7 @@ const relLabel = (moduleKeyOfRef: string): string => MODULE_COPY[moduleKeyOfRef]
                 <>
                   <div class="k">
                     {labelOf(key)}
+                    {labelEnOf(key) && <span class="label-en">· {labelEnOf(key)}</span>}
                     <span class="dev-only field-raw">{key}</span>
                   </div>
                   <div class="v">
@@ -155,16 +174,22 @@ const relLabel = (moduleKeyOfRef: string): string => MODULE_COPY[moduleKeyOfRef]
 
     <aside class="side-col">
       <section class="profile-card">
-        <div class="profile-head">买家画像摘要</div>
+        <div class="profile-head">
+          买家画像摘要<span class="label-en">· Buyer Snapshot</span>
+        </div>
         {
           sidebar.length > 0 ? (
             sidebar.map(([key, value]) => (
               <div class="profile-row">
                 <span class="profile-k">
                   {labelOf(key)}
+                  {labelEnOf(key) && <span class="label-en">· {labelEnOf(key)}</span>}
                   <span class="dev-only field-raw">{key}</span>
                 </span>
-                <span class="profile-v">{valueText(moduleKey, key, value)}</span>
+                <span class="profile-v">
+                  {valueText(moduleKey, key, value)}
+                  {enOf(key) && <span class="profile-en">{enOf(key)}</span>}
+                </span>
               </div>
             ))
           ) : (

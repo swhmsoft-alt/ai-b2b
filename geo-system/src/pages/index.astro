@@ -136,12 +136,10 @@ const badgeOf = (m: { count: number; warnings: number }) =>
         return (
           <a class="mod-card" href={`/m/${m.key}/`}>
             <div class="mc-head">
-              <div>
-                <span class="mc-title">{copy?.short ?? m.key}</span>
-                <span class="mc-full dev-only">
-                  {' '}
-                  LAYER {m.layer} · {m.label}
-                </span>
+              <div class="mc-head-text">
+                <div class="mc-title">{copy?.title ?? m.key}</div>
+                <div class="mc-en">{copy?.enTitle}</div>
+                <span class="mc-full dev-only">LAYER {m.layer} · {m.label}</span>
               </div>
               <span class={`mc-badge ${b.cls}`}>{b.text}</span>
             </div>

@@ -38,6 +38,43 @@
 .field-raw { font-family: var(--mono); font-weight: 400; font-size: 10px; color: var(--muted); margin-left: 4px; }
 .biz-text { margin: 0; font-size: 14px; line-height: 1.7; color: var(--text); white-space: pre-wrap; word-break: break-word; }
 
+/* 双语：字段标签英文小字 / 标题英文副标 / 语料 EN 对照块 */
+.label-en {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+.detail-title-en {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+}
+.en-block {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 9px 11px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.en-badge {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.en-text { font-size: 13px; line-height: 1.65; color: var(--text-2); word-break: break-word; }
+.profile-en { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; color: var(--muted); }
+
 .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
 .cond-pill {
   display: inline-flex;

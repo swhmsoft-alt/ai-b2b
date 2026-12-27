@@ -12,24 +12,28 @@ const STAGES = [
   {
     no: '阶段一',
     title: '市场与意图洞察',
+    en: 'Market & Intent Discovery',
     goal: '看清海外采购商在 AI 搜索里怎么问、要什么，并找到差异化切入点。',
     keys: ['scenarios', 'demands', 'intents', 'competitors'],
   },
   {
     no: '阶段二',
     title: '品牌实体与证据基建',
+    en: 'Entity & Evidence Infrastructure',
     goal: '把实体、证据与结构化内容建好，让系统找得到、读得懂、敢引用。',
     keys: ['evidences', 'entities', 'contents', 'indexations'],
   },
   {
     no: '阶段三',
     title: 'AI 引用与询盘转化',
+    en: 'AI Citation & Lead Conversion',
     goal: '让内容被 AI 摘录引用，并把引用转化为可归因的询盘与跟进动作。',
     keys: ['citations', 'actions'],
   },
   {
     no: '阶段四',
     title: '效果归因与横切合规',
+    en: 'Attribution & Governance',
     goal: '用实验与合规复核守住长期效果，持续刷新过期事实。',
     keys: ['measurements', 'compliance'],
   },
@@ -49,7 +53,10 @@ const stateOf = (key: string): 'ok' | 'warn' | 'empty' => {
       <div class="lane">
         <div class="lane-head">
           <span class="lane-no">{stage.no}</span>
-          <span class="lane-title">{stage.title}</span>
+          <div>
+            <div class="lane-title">{stage.title}</div>
+            <div class="lane-en">{stage.en}</div>
+          </div>
         </div>
         <p class="lane-goal">{stage.goal}</p>
         <div class="lane-nodes">
