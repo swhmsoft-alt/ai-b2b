@@ -128,6 +128,9 @@ export const FIELD_DOCS: Record<string, FieldDoc[]> = {
     { name: 'result', type: 'string', required: true, note: '结果' },
     { name: 'decision', type: 'string', required: true, note: '决策' },
     { name: 'createdAt', type: 'string', required: true, note: '创建时间' },
+    { name: 'attributionModel', type: 'string', required: false, note: '归因模型（可选，向后兼容）' },
+    { name: 'trackedEngines', type: 'string[]', required: false, note: '监测引擎列表，如 ChatGPT / Google AI / Perplexity（可选）' },
+    { name: 'abTestStatus', type: 'string', required: false, note: '实验迭代状态：planned / running / concluded（可选）' },
     { name: 'fixture', type: 'boolean', required: false, note: '演示数据标记' },
   ],
   compliance: [
@@ -138,6 +141,9 @@ export const FIELD_DOCS: Record<string, FieldDoc[]> = {
     { name: 'status', type: 'enum', required: true, note: 'pass / warn / fail' },
     { name: 'note', type: 'string', required: false, note: '备注' },
     { name: 'reviewedAt', type: 'string', required: true, note: '复核时间' },
+    { name: 'expiryAlertDays', type: 'number', required: false, note: '事实过期预警周期（天，可选，向后兼容）' },
+    { name: 'hallucinationCheck', type: 'string', required: false, note: 'AI 幻觉巡检状态：pass / warn / fail（可选）' },
+    { name: 'exportCompliance', type: 'string[]', required: false, note: '出口 / 隐私合规核查项（可选）' },
     { name: 'fixture', type: 'boolean', required: false, note: '演示数据标记' },
   ],
 };

@@ -34,8 +34,8 @@ audience: 开发者 / Cline AI 编程助手
 | indexations 索引 | `idx-` | title, channel, checkAt, status | contentIds → contents |
 | citations 引用 | `cit-` | title, platform, query, cited, checkAt；可选 recommendationReason / recommendedCount | contentIds → contents, evidenceRefs → evidences；可选 position / sentiment / inShortlist / competitors |
 | actions 行为 | `act-` | title, cta, landingUrl, event, period, metric；可选 slaHours / rfqFunnel（5 步询盘漏斗） | contentIds → contents |
-| measurements 测量 | `msr-` | title, refType, refId, hypothesis, variantA/B, result, decision, createdAt | refType + refId |
-| compliance 合规 | `cpl-` | title, refType, refId, type, status, reviewedAt | refType + refId |
+| measurements 测量 | `msr-` | title, refType, refId, hypothesis, variantA/B, result, decision, createdAt；可选 attributionModel（归因模型）/ trackedEngines（监测引擎，如 ChatGPT、Google AI、Perplexity）/ abTestStatus（实验迭代状态） | refType + refId |
+| compliance 合规 | `cpl-` | title, refType, refId, type, status, reviewedAt；可选 expiryAlertDays（事实过期预警周期，天）/ hallucinationCheck（AI 幻觉巡检状态）/ exportCompliance（出口与隐私合规核查项） | refType + refId |
 
 - 所有 schema 定义在 `src/content.config.ts`（zod，`astro/zod`），并在末尾追加 `.catchall(z.unknown())` 以透传扩展字段（如 `en*` 双语语料）。
 - 引用字段只填目标记录的**文件名（不含 `.json`）**，例如 `"demandIds": ["dem-titanium-grade5-cnc-supplier"]`。

@@ -8,5 +8,8 @@
   "result": "A 组引用率 +18%（演示数据）",
   "decision": "保留变体 A，月末复测",
   "createdAt": "2026-12-18",
+  "attributionModel": "多触点归因（AI 引用 → 落地页 → RFQ 提交，演示）",
+  "trackedEngines": ["ChatGPT", "Google AI", "Perplexity"],
+  "abTestStatus": "running",
   "fixture": true
 }

@@ -65,6 +65,12 @@ export const FIELD_LABELS: Record<string, string> = {
   createdAt: '创建时间',
   note: '备注',
   reviewedAt: '复核时间',
+  attributionModel: '归因模型',
+  trackedEngines: '监测引擎',
+  abTestStatus: '实验迭代状态',
+  expiryAlertDays: '事实过期预警周期（天）',
+  hallucinationCheck: 'AI 幻觉巡检状态',
+  exportCompliance: '出口与隐私合规核查',
   prefix: 'ID 前缀',
 };
 
@@ -131,6 +137,12 @@ export const FIELD_LABELS_EN: Record<string, string> = {
   createdAt: 'Created At',
   note: 'Note',
   reviewedAt: 'Reviewed At',
+  attributionModel: 'Attribution Model',
+  trackedEngines: 'Tracked AI Engines',
+  abTestStatus: 'A/B Test Status',
+  expiryAlertDays: 'Expiry Alert Cycle (Days)',
+  hallucinationCheck: 'Hallucination Check',
+  exportCompliance: 'Export & Privacy Compliance',
   prefix: 'ID Prefix',
 };
 
@@ -160,6 +172,8 @@ export const ENUM_LABELS: Record<string, Record<string, string>> = {
   'entities.type': { brand: '品牌', author: '作者', org: '机构', product: '产品' },
   'compliance.type': { copyright: '版权', privacy: '隐私', timeliness: '时效', risk: '风险' },
   'compliance.status': { pass: '通过', warn: '需关注', fail: '未通过' },
+  'measurements.abTestStatus': { planned: '待启动', running: '进行中', concluded: '已结论', paused: '已暂停' },
+  'compliance.hallucinationCheck': { pass: '巡检通过', warn: '需复核', fail: '发现幻觉' },
 };
 
 /** 转化指标的中文名 */
@@ -196,6 +210,9 @@ export const PRIMARY_FIELDS: string[] = [
   'snippet',
   'cta',
   'attribution',
+  'attributionModel',
+  'abTestStatus',
+  'hallucinationCheck',
   'blocks',
   'metric',
   'corroborationSources',

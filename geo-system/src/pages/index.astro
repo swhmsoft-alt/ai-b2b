@@ -65,6 +65,17 @@ for (const e of edges) refCounts[e.to] = (refCounts[e.to] ?? 0) + e.count;
 /** L09 引用 / 推荐统计（推荐数口径：recommendedCount > position ∈ {first,listed} > cited 兜底） */
 const citationStats = countCitations(rowsByModule.citations ?? []);
 
+/** 阶段四治理测量统计：归因就绪条数（L11）与合规风险条数（LC） */
+const attributionReady = (rowsByModule.measurements ?? []).filter(
+  (r) =>
+    typeof r.attributionModel === 'string' &&
+    r.attributionModel.trim().length > 0 &&
+    Array.isArray(r.trackedEngines) &&
+    r.trackedEngines.length > 0
+).length;
+const riskCount = (rowsByModule.compliance ?? []).filter((r) => r.status !== 'pass').length;
+const govStats = { attributionReady, riskCount };
+
 /** 4 个 B2B 业务指标（全部由现有 JSON / gaps.json 在构建期计算） */
 const sixAvg = gaps.sixElement.average;
 const ecs = scoreEvidences(rowsByModule.evidences ?? []);
@@ -130,7 +141,7 @@ const badgeOf = (m: { count: number; warnings: number }) =>
   }
 
   <h2>四阶段 B2B 价值漏斗</h2>
-  <StageLanes stats={chainStats} refCounts={refCounts} citationStats={citationStats} />
+  <StageLanes stats={chainStats} refCounts={refCounts} citationStats={citationStats} govStats={govStats} />
 
   <h2>12 个核心模块</h2>
   <div class="mod-grid">

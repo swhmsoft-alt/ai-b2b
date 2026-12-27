@@ -6,5 +6,8 @@
   "status": "pass",
   "note": "ASTM B348 基准信息 2026-12 复核有效",
   "reviewedAt": "2026-12-01",
+  "expiryAlertDays": 90,
+  "hallucinationCheck": "pass",
+  "exportCompliance": ["EAR 出口管制核查", "GDPR 隐私合规", "EN 10204 3.1 文档合规"],
   "fixture": true
 }

@@ -6,25 +6,39 @@ interface Props {
   refCounts: Record<string, number>;
   /** L09 专属：AI 引用数与推荐数（可选，缺省回退到 refCounts） */
   citationStats?: { cited: number; recommended: number };
+  /** 阶段四专属：归因就绪条数与合规风险条数（可选，缺省回退默认文案） */
+  govStats?: { attributionReady: number; riskCount: number };
 }
 
-const { stats, refCounts, citationStats } = Astro.props;
+const { stats, refCounts, citationStats, govStats } = Astro.props;
 
-const metaOf = (key: string, layer: string, count: number): string =>
-  key === 'citations' && citationStats
-    ? `L${layer} · ${count} 条 · 引用 ${citationStats.cited} · 推荐 ${citationStats.recommended}`
-    : `L${layer} · ${count} 条 · 引用 ${refCounts[key] ?? 0}`;
+const metaOf = (key: string, layer: string, count: number): string => {
+  if (key === 'citations' && citationStats) {
+    return `L${layer} · ${count} 条 · 引用 ${citationStats.cited} · 推荐 ${citationStats.recommended}`;
+  }
+  if (key === 'measurements') {
+    return `L${layer} · ${count} 条 · ${(govStats?.attributionReady ?? 0) > 0 ? '归因就绪' : '待归因'}`;
+  }
+  if (key === 'compliance') {
+    return `L${layer} · ${count} 条 · ${govStats?.riskCount ?? 0} 风险`;
+  }
+  return `L${layer} · ${count} 条 · 引用 ${refCounts[key] ?? 0}`;
+};
 
-/** 阶段三全链路子环节微标签（主节点保持 L09 / L10 不变） */
+/** 全链路子环节微标签（主节点保持 L09 / L10 / L11 / LC 不变） */
 const SUB_PILLS: Record<string, string[]> = {
   citations: ['引用监测', '推荐短名单', '证据回链'],
   actions: ['询盘入口', '质量分级', '报价SLA', '打样验证', '成交复购'],
+  measurements: ['多平台追踪', '询盘归因', 'A/B语料迭代'],
+  compliance: ['事实过期预警', 'AI幻觉纠偏', '出口与隐私合规'],
 };
 
 /** 胶囊主名称覆盖（与 12 模块卡片主标题口径对齐，短版） */
 const PILL_NAMES: Record<string, string> = {
   citations: 'AI 选型推荐',
   actions: '高价值询盘转化',
+  measurements: 'AI 获客归因与调优',
+  compliance: '跨国合规与风控',
 };
 
 const STAGES = [
