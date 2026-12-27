@@ -108,7 +108,7 @@ export default function ModuleTable({ moduleKey, rows, columns }: Props) {
             {view.map((row) => (
               <tr>
                 <td class="mono">
-                  <a href={`/m/${moduleKey}/${row.id}/`} style="color:var(--accent)">
+                  <a href={`/m/${moduleKey}/${row.id}/`} style="color:var(--accent-strong)">
                     {row.id}
                   </a>
                 </td>

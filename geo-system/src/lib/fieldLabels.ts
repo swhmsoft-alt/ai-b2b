@@ -35,6 +35,7 @@ export const FIELD_LABELS: Record<string, string> = {
   aliases: '别名',
   credentials: '资质与证书',
   sameAs: '跨平台一致链接',
+  corroborationSources: '站外交叉背书锚点',
   description: '实体说明',
   verifiedAt: '核验时间',
   blocks: '可摘录内容块',
@@ -100,6 +101,7 @@ export const FIELD_LABELS_EN: Record<string, string> = {
   aliases: 'Aliases',
   credentials: 'Credentials & Certificates',
   sameAs: 'Same-As Profiles',
+  corroborationSources: 'External Corroboration Anchors',
   description: 'Entity Description',
   verifiedAt: 'Verified At',
   blocks: 'Extractable Blocks',
@@ -196,6 +198,7 @@ export const PRIMARY_FIELDS: string[] = [
   'attribution',
   'blocks',
   'metric',
+  'corroborationSources',
 ];
 
 /** 右栏买家画像摘要卡（短字段） */

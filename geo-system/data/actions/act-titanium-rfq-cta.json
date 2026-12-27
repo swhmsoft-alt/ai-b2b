@@ -7,5 +7,43 @@
   "attribution": "自然搜索 + AI 引用归因（演示）",
   "metric": { "ctr": 0.048, "dwell": 132, "conv": 0.021, "repeat": 0.15 },
   "period": "2026-12",
+  "slaHours": 48,
+  "rfqFunnel": [
+    {
+      "stage": "entry",
+      "label": "询盘入口",
+      "status": "done",
+      "metric": "CTA 点击 48 次",
+      "note": "指南页结论块下方 CTA + /rfq/ 落地页"
+    },
+    {
+      "stage": "qualify",
+      "label": "质量分级",
+      "status": "done",
+      "metric": "有效 B2B RFQ 62%",
+      "note": "按图纸 / MOQ / 认证三项前置过滤零售询价"
+    },
+    {
+      "stage": "quote",
+      "label": "响应报价",
+      "status": "active",
+      "metric": "48h 核价单",
+      "note": "工程评审中，含标准对照与交期承诺"
+    },
+    {
+      "stage": "sample",
+      "label": "打样验证",
+      "status": "todo",
+      "metric": "首件 + 材质报告",
+      "note": "待客户确认图纸后启动"
+    },
+    {
+      "stage": "deal",
+      "label": "成交复购",
+      "status": "todo",
+      "metric": "订单 / 复购率",
+      "note": "成交后进入扩单跟踪"
+    }
+  ],
   "fixture": true
 }

@@ -4,9 +4,28 @@ import { MODULES, MODULE_COPY } from '../lib/modules';
 interface Props {
   stats: Record<string, { count: number; warnings: number }>;
   refCounts: Record<string, number>;
+  /** L09 专属：AI 引用数与推荐数（可选，缺省回退到 refCounts） */
+  citationStats?: { cited: number; recommended: number };
 }
 
-const { stats, refCounts } = Astro.props;
+const { stats, refCounts, citationStats } = Astro.props;
+
+const metaOf = (key: string, layer: string, count: number): string =>
+  key === 'citations' && citationStats
+    ? `L${layer} · ${count} 条 · 引用 ${citationStats.cited} · 推荐 ${citationStats.recommended}`
+    : `L${layer} · ${count} 条 · 引用 ${refCounts[key] ?? 0}`;
+
+/** 阶段三全链路子环节微标签（主节点保持 L09 / L10 不变） */
+const SUB_PILLS: Record<string, string[]> = {
+  citations: ['引用监测', '推荐短名单', '证据回链'],
+  actions: ['询盘入口', '质量分级', '报价SLA', '打样验证', '成交复购'],
+};
+
+/** 胶囊主名称覆盖（与 12 模块卡片主标题口径对齐，短版） */
+const PILL_NAMES: Record<string, string> = {
+  citations: 'AI 选型推荐',
+  actions: '高价值询盘转化',
+};
 
 const STAGES = [
   {
@@ -25,9 +44,9 @@ const STAGES = [
   },
   {
     no: '阶段三',
-    title: 'AI 引用与询盘转化',
-    en: 'AI Citation & Lead Conversion',
-    goal: '让内容被 AI 摘录引用，并把引用转化为可归因的询盘与跟进动作。',
+    title: 'AI 选型推荐与询盘转化',
+    en: 'AI Recommendation & Conversion',
+    goal: '不仅让技术参数被 AI 摘录引用，更驱动大模型在买家选型时主动首推品牌并引导高意向询盘。',
     keys: ['citations', 'actions'],
   },
   {
@@ -64,14 +83,22 @@ const stateOf = (key: string): 'ok' | 'warn' | 'empty' => {
             const s = stats[key] ?? { count: 0, warnings: 0 };
             const copy = MODULE_COPY[key];
             const layer = MODULES[key]?.layer ?? '';
+            const subs = SUB_PILLS[key] ?? [];
             return (
-              <a class={`node-pill ${stateOf(key)}`} href={`/m/${key}/`}>
-                <span class="dot" />
-                <span class="np-name">{copy?.short ?? key}</span>
-                <span class="np-meta">
-                  L{layer} · {s.count} 条 · 引用 {refCounts[key] ?? 0}
-                </span>
-              </a>
+              <div class="node-wrap">
+                <a class={`node-pill ${stateOf(key)}`} href={`/m/${key}/`}>
+                  <span class="dot" />
+                  <span class="np-name">{PILL_NAMES[key] ?? copy?.short ?? key}</span>
+                  <span class="np-meta">{metaOf(key, layer, s.count)}</span>
+                </a>
+                {subs.length > 0 && (
+                  <div class="node-subpills">
+                    {subs.map((sub) => (
+                      <span class="sub-pill">{sub}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>

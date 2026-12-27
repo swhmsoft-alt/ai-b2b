@@ -1,6 +1,9 @@
 ---
 import Dashboard from '../layouts/Dashboard.astro';
 import gapsRaw from '../generated/gaps.json';
+import { MODULES } from '../lib/modules';
+import { getModuleEntries, type Row } from '../lib/loader';
+import { BREAKPOINT_LABELS, detectBreakpoints, scoreEvidences } from '../lib/geo-algorithms';
 
 interface Issue {
   level: string;
@@ -18,6 +21,13 @@ interface Gaps {
 }
 
 const gaps = gapsRaw as Gaps;
+
+const rowsByModule: Record<string, Row[]> = {};
+for (const key of Object.keys(MODULES)) {
+  rowsByModule[key] = await getModuleEntries(key);
+}
+const breakpoints = detectBreakpoints(rowsByModule);
+const ecs = scoreEvidences(rowsByModule.evidences ?? []);
 
 const KIND_LABEL: Record<string, string> = {
   'broken-ref': '断链引用',
@@ -74,6 +84,80 @@ const grouped = Object.entries(
           </div>
         </div>
       ))
+    )
+  }
+
+  <h2>DAG 全链路断点（算法引擎）</h2>
+  {
+    breakpoints.length === 0 ? (
+      <div class="panel">当前没有需求悬空 / 无据断言 / 抓取黑洞 / 转化漏水断点。</div>
+    ) : (
+      <div class="panel" style="padding:0;overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th class="mono">类型</th>
+              <th class="mono">位置</th>
+              <th>说明</th>
+              <th>修复建议</th>
+            </tr>
+          </thead>
+          <tbody>
+            {breakpoints.map((bp) => (
+              <tr>
+                <td class="mono">
+                  <span class={`tag ${bp.severity === 'high' ? 'warn' : ''}`}>
+                    {bp.severity === 'high' ? '高' : bp.severity === 'medium' ? '中' : '低'}
+                  </span>{' '}
+                  {BREAKPOINT_LABELS[bp.kind]}
+                </td>
+                <td class="mono">{bp.where}</td>
+                <td>{bp.message}</td>
+                <td>{bp.fix}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+
+  <h2>事实过期预警 · ECS &lt; 60</h2>
+  <p class="meta">
+    ECS 平均 {ecs.avg} / 100 · 过期预警 {ecs.staleList.length} 条 · 已过有效期 {ecs.expiredCount} 条
+  </p>
+  {
+    ecs.staleList.length === 0 ? (
+      <div class="panel">所有证据 ECS 均达到 60 分以上。</div>
+    ) : (
+      <div class="panel" style="padding:0;overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th class="mono">证据</th>
+              <th class="mono">ECS</th>
+              <th class="mono">距更新</th>
+              <th>建议</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ecs.staleList.map((it) => (
+              <tr>
+                <td class="mono">
+                  <a href={`/m/evidences/${it.id}/`} style="color:var(--accent-strong)">
+                    {it.id}
+                  </a>
+                </td>
+                <td class="mono">{it.score}</td>
+                <td class="mono">
+                  {it.ageDays} 天{it.expired ? ' · 已过期' : ''}
+                </td>
+                <td>更新 updatedAt 与量化数据（含数字），或补全冲突声明后复测</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     )
   }
 

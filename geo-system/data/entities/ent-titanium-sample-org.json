@@ -4,6 +4,12 @@
   "aliases": ["示例钛工厂"],
   "credentials": [],
   "sameAs": [],
+  "corroborationSources": [
+    "Official Company Registry",
+    "ISO/EN Certification Database",
+    "LinkedIn Corporate Profile",
+    "Global B2B Industrial Directory"
+  ],
   "description": "演示实体：用于跑通实体权威层。客户录入真实品牌 / 公司主体 / 作者资质后替换本条。",
   "verifiedAt": null,
   "fixture": true

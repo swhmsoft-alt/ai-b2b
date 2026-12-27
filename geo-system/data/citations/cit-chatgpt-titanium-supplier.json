@@ -7,5 +7,10 @@
   "snippet": "Grade 5 钛合金 CNC 加工供应商需提供 ASTM B348 材质证明与 EN 10204 3.1…",
   "checkAt": "2026-12-15",
   "fidelity": "exact",
+  "inShortlist": true,
+  "position": "first",
+  "competitors": ["竞品 A（演示）", "竞品 B（演示）"],
+  "recommendationReason": "在 3 家候选工厂中列为首位：唯一同时给出 ASTM B348 与 DIN/ISO 对照表，并可提供 EN 10204 3.1 炉批号追溯。",
+  "evidenceRefs": ["evi-astm-b348-scope"],
   "fixture": true
 }

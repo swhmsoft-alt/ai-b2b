@@ -76,6 +76,7 @@ const entities = defineCollection({
     sameAs: z.array(z.string()).default([]),
     description: z.string(),
     verifiedAt: z.string().nullable().default(null),
+    corroborationSources: z.array(z.string()).optional(),
     fixture,
   }).catchall(z.unknown()),
 });
@@ -105,6 +106,7 @@ const contents = defineCollection({
     title: z.string(),
     demandIds: z.array(z.string()).default([]),
     intentIds: z.array(z.string()).default([]),
+    entityIds: z.array(z.string()).default([]),
     evidenceIds: z.array(z.string()).default([]),
     url: z.string(),
     blocks: z
@@ -147,6 +149,13 @@ const citations = defineCollection({
     snippet: z.string().default(''),
     checkAt: z.string(),
     fidelity: z.enum(['exact', 'partial', 'distorted']).default('exact'),
+    position: z.enum(['first', 'listed', 'neutral', 'distorted']).optional(),
+    sentiment: z.enum(['positive', 'neutral', 'negative']).optional(),
+    recommendedCount: z.number().optional(),
+    inShortlist: z.boolean().optional(),
+    competitors: z.array(z.string()).default([]),
+    recommendationReason: z.string().optional(),
+    evidenceRefs: z.array(z.string()).default([]),
     fixture,
   }).catchall(z.unknown()),
 });
@@ -167,6 +176,8 @@ const actions = defineCollection({
       repeat: z.number().nullable().default(null),
     }),
     period: z.string(),
+    slaHours: z.number().optional(),
+    rfqFunnel: z.array(z.object({ stage: z.string(), label: z.string(), status: z.string(), metric: z.string().optional(), note: z.string().optional() })).default([]),
     fixture,
   }).catchall(z.unknown()),
 });
@@ -214,7 +225,18 @@ const compliance = defineCollection({
   }).catchall(z.unknown()),
 });
 
+const docs = defineCollection({
+  loader: glob({ pattern: '*.md', base: './docs' }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    order: z.number(),
+    audience: z.string(),
+  }),
+});
+
 export const collections = {
+  docs,
   scenarios,
   demands,
   intents,

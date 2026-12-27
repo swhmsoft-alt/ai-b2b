@@ -69,7 +69,15 @@ const diagnoseHref = isHome ? '#diagnose' : '/#diagnose';
       <slot />
     </main>
 
-    <footer class="foot">GEO SYSTEM · B2B 实战沙盘演示（只读看板）</footer>
+    <footer class="foot">
+      <div class="foot-links">
+        <a href="/docs/">方法论与文档</a>
+        <a href="/docs/01-user-manual/">系统说明书</a>
+        <a href="/docs/02-developer-guide/">开发文档</a>
+        <a href="/docs/03-algorithm-research/">算法白皮书</a>
+      </div>
+      <div>GEO SYSTEM · B2B 实战沙盘演示（只读看板）</div>
+    </footer>
 
     <script is:inline>
       (function () {

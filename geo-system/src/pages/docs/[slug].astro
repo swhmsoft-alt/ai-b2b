@@ -1,0 +1,37 @@
+---
+import Dashboard from '../../layouts/Dashboard.astro';
+import { getCollection, render } from 'astro:content';
+import '../../styles/docs.css';
+
+export async function getStaticPaths() {
+  const docs = await getCollection('docs');
+  return docs.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const docs = (await getCollection('docs')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<Dashboard title={entry.data.title}>
+  <div class="crumb">
+    <a href="/">链路总览</a> / <a href="/docs/">方法论与文档</a> / {entry.data.title}
+  </div>
+
+  <div class="doc-layout">
+    <nav class="doc-side" aria-label="文档目录">
+      <div class="doc-side-title">DOCS · 文档目录</div>
+      {
+        docs.map((d) => (
+          <a href={`/docs/${d.id}/`} class={d.id === entry.id ? 'active' : undefined}>
+            {d.data.title}
+          </a>
+        ))
+      }
+    </nav>
+
+    <article class="doc-body">
+      <Content />
+    </article>
+  </div>
+</Dashboard>

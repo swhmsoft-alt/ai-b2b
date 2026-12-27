@@ -55,17 +55,43 @@ const copy = MODULE_COPY[moduleKey];
 const title = typeof row.title === 'string' && row.title ? row.title : row.id;
 
 const HIDDEN = new Set(['title', 'fixture', 'id']);
+/** L09 / L10 专属区块字段（由下方推荐诊断卡与询盘漏斗单独渲染） */
+const SPECIAL = new Set([
+  'inShortlist',
+  'position',
+  'competitors',
+  'recommendationReason',
+  'evidenceRefs',
+  'slaHours',
+  'rfqFunnel',
+]);
 const EN_KEY = /^en[A-Z]/;
 const primary: [string, unknown][] = [];
 const sidebar: [string, unknown][] = [];
 const others: [string, unknown][] = [];
 
 for (const [key, value] of Object.entries(row)) {
-  if (HIDDEN.has(key) || isRelationField(key) || EN_KEY.test(key)) continue;
+  if (HIDDEN.has(key) || SPECIAL.has(key) || isRelationField(key) || EN_KEY.test(key)) continue;
   if (PRIMARY_FIELDS.includes(key)) primary.push([key, value]);
   else if (SIDEBAR_FIELDS.includes(key)) sidebar.push([key, value]);
   else others.push([key, value]);
 }
+
+const POSITION_LABELS: Record<string, string> = {
+  first: '首位推荐',
+  listed: '备选短名单',
+  neutral: '中立提及',
+  distorted: '存在失真',
+};
+const positionLabel = (v: unknown): string => (typeof v === 'string' ? (POSITION_LABELS[v] ?? v) : '未采集');
+
+const RFQ_STATUS_LABELS: Record<string, string> = {
+  done: '已完成',
+  active: '进行中',
+  todo: '待启动',
+  blocked: '受阻',
+};
+const statusLabel = (v: unknown): string => (typeof v === 'string' ? (RFQ_STATUS_LABELS[v] ?? v) : '待启动');
 
 /** 字段的英文对照语料（en + 首字母大写字段名），不存在则为空串 */
 const enOf = (key: string): string => {
@@ -94,6 +120,91 @@ const relLabel = (moduleKeyOfRef: string): string => MODULE_COPY[moduleKeyOfRef]
 
   <div class="detail-grid">
     <div class="detail-main">
+      {
+        moduleKey === 'citations' && (
+          <section class="biz-card diag-card">
+            <div class="biz-label">
+              推荐诊断<span class="label-en">· Recommendation Diagnosis</span>
+            </div>
+            <div class="diag-step">
+              <div class="diag-step-title">① 引用摘录</div>
+              <div class="diag-kv">
+                <span>是否被引用：{row.cited === true ? '是' : '否'}</span>
+                <span>摘录保真度：{valueText(moduleKey, 'fidelity', row.fidelity)}</span>
+              </div>
+              {typeof row.snippet === 'string' && row.snippet && (
+                <p class="diag-quote">“{row.snippet}”</p>
+              )}
+            </div>
+            <div class="diag-step">
+              <div class="diag-step-title">② 短名单与顺位</div>
+              <div class="diag-kv">
+                <span>是否进入短名单：{row.inShortlist === true ? '是' : '否'}</span>
+                <span>推荐顺位：{positionLabel(row.position)}</span>
+              </div>
+              {Array.isArray(row.competitors) && row.competitors.length > 0 && (
+                <div class="pill-group diag-competitors">
+                  {row.competitors.map((c) => (
+                    <span class="cond-pill">{String(c)}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div class="diag-step">
+              <div class="diag-step-title">③ 推荐理由与证据回链</div>
+              {typeof row.recommendationReason === 'string' && row.recommendationReason ? (
+                <p class="biz-text">{row.recommendationReason}</p>
+              ) : (
+                <p class="biz-text">未采集推荐理由</p>
+              )}
+              {Array.isArray(row.evidenceRefs) && row.evidenceRefs.length > 0 ? (
+                <div class="pill-group diag-refs">
+                  {row.evidenceRefs.map((id) => (
+                    <a class="cond-pill" href={`/m/evidences/${String(id)}/`}>
+                      {String(id)}
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <p class="biz-text">暂无证据回链（会触发「有推荐无证据回链」断点）</p>
+              )}
+            </div>
+          </section>
+        )
+      }
+
+      {
+        moduleKey === 'actions' && (
+          <section class="biz-card">
+            <div class="biz-label">
+              询盘转化漏斗<span class="label-en">· RFQ Funnel</span>
+              {typeof row.slaHours === 'number' && <span class="rfq-sla">首次响应 SLA {row.slaHours}h</span>}
+            </div>
+            <div class="rfq-funnel">
+              {(Array.isArray(row.rfqFunnel)
+                ? (row.rfqFunnel as { stage?: string; label?: string; status?: string; metric?: string; note?: string }[])
+                : []
+              ).map((step, i) => (
+                <div class={`rfq-step st-${step.status ?? 'todo'}`}>
+                  <div class="rfq-index">{i + 1}</div>
+                  <div class="rfq-body">
+                    <div class="rfq-label">
+                      {step.label ?? step.stage ?? '环节'}
+                      <span class="rfq-status">{statusLabel(step.status)}</span>
+                    </div>
+                    {step.metric && <div class="rfq-metric">{step.metric}</div>}
+                    {step.note && <div class="rfq-note">{step.note}</div>}
+                  </div>
+                </div>
+              ))}
+              {(!Array.isArray(row.rfqFunnel) || row.rfqFunnel.length === 0) && (
+                <p class="biz-text">未采集询盘漏斗（请在 actions.rfqFunnel 补充 5 步环节）</p>
+              )}
+            </div>
+          </section>
+        )
+      }
+
       {
         primary.map(([key, value]) => (
           <section class="biz-card">

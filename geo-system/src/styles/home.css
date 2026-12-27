@@ -31,7 +31,7 @@
 .lanes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px; }
 .lane {
   position: relative;
-  padding: 12px 14px 14px;
+  padding: 12px 12px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
@@ -60,6 +60,19 @@
 .lane-en { margin-top: 2px; font-size: 11px; letter-spacing: 0.04em; color: var(--muted); }
 .lane-goal { margin: 6px 0 10px; font-size: 12px; line-height: 1.5; color: var(--muted); min-height: 36px; }
 .lane-nodes { display: flex; flex-direction: column; gap: 8px; }
+.node-wrap { display: flex; flex-direction: column; gap: 6px; }
+.node-subpills { display: flex; flex-wrap: wrap; gap: 4px; padding-left: 2px; }
+@media (min-width: 1100px) { .node-subpills { flex-wrap: nowrap; } }
+.sub-pill {
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-2);
+  white-space: nowrap;
+}
 .node-pill {
   display: flex;
   align-items: center;
@@ -142,19 +155,19 @@
   color: #fff;
 }
 .cta-copy h2 { margin: 0 0 6px; font-size: 18px; color: #fff; }
-.cta-copy p { margin: 0; font-size: 13px; line-height: 1.6; color: rgba(255, 255, 255, 0.82); }
+.cta-copy p { margin: 0; font-size: 13px; line-height: 1.6; color: rgba(255, 255, 255, 0.92); }
 .diag-form { display: flex; flex-wrap: wrap; gap: 8px; }
 .diag-form input {
   flex: 1 1 150px;
   min-width: 130px;
   padding: 9px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.5);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
   font-size: 13px;
 }
-.diag-form input::placeholder { color: rgba(255, 255, 255, 0.65); }
+.diag-form input::placeholder { color: rgba(255, 255, 255, 0.85); }
 .diag-form input:focus { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 1px; }
 .diag-form .btn-cta { background: #fff; color: #0f766e; }
 .diag-form .btn-cta:hover { background: #f1f5f9; }

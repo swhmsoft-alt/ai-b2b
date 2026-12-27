@@ -5,6 +5,7 @@ import DiagnosticCta from '../components/DiagnosticCta.astro';
 import { MODULES, MODULE_COPY } from '../lib/modules';
 import { getModuleEntries, type Row } from '../lib/loader';
 import { CHAIN_NODES, EDGE_DEFS } from '../lib/chain';
+import { countCitations, scoreEvidences } from '../lib/geo-algorithms';
 import gapsRaw from '../generated/gaps.json';
 import '../styles/home.css';
 
@@ -61,8 +62,12 @@ const refCounts: Record<string, number> = {};
 for (const node of CHAIN_NODES) refCounts[node.moduleKey] = 0;
 for (const e of edges) refCounts[e.to] = (refCounts[e.to] ?? 0) + e.count;
 
+/** L09 引用 / 推荐统计（推荐数口径：recommendedCount > position ∈ {first,listed} > cited 兜底） */
+const citationStats = countCitations(rowsByModule.citations ?? []);
+
 /** 4 个 B2B 业务指标（全部由现有 JSON / gaps.json 在构建期计算） */
 const sixAvg = gaps.sixElement.average;
+const ecs = scoreEvidences(rowsByModule.evidences ?? []);
 const healthyNodes = CHAIN_NODES.filter((n) => {
   const s = chainStats[n.moduleKey];
   return s && s.count > 0 && s.warnings === 0;
@@ -88,9 +93,9 @@ const badgeOf = (m: { count: number; warnings: number }) =>
 
   <div class="kpi-grid">
     <div class="kpi">
-      <div class="kpi-label">核心证据六要素完整率</div>
-      <div class="kpi-value accent">{sixAvg}<span class="unit">/ 6</span></div>
-      <div class="kpi-note">来源 · 数据 · 时间 · 主体 · 链接 · 冲突处理</div>
+      <div class="kpi-label">证据置信度 ECS（Evidence Confidence）</div>
+      <div class={`kpi-value ${ecs.avg >= 60 ? 'accent' : 'warn'}`}>{ecs.avg}<span class="unit">/ 100</span></div>
+      <div class="kpi-note">六要素完整率 {sixAvg} / 6 · 过期预警 {ecs.staleList.length} 条</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">全链路健康节点</div>
@@ -125,7 +130,7 @@ const badgeOf = (m: { count: number; warnings: number }) =>
   }
 
   <h2>四阶段 B2B 价值漏斗</h2>
-  <StageLanes stats={chainStats} refCounts={refCounts} />
+  <StageLanes stats={chainStats} refCounts={refCounts} citationStats={citationStats} />
 
   <h2>12 个核心模块</h2>
   <div class="mod-grid">
@@ -146,6 +151,7 @@ const badgeOf = (m: { count: number; warnings: number }) =>
             <p class="mc-pitch">{copy?.pitch}</p>
             <div class="mc-count">
               当前数据 <strong>{m.count}</strong> 条
+              {m.key === 'citations' ? ` · 引用 ${citationStats.cited} · 推荐 ${citationStats.recommended}` : ''}
             </div>
             <div class="mc-dev dev-only">
               前缀 {m.prefix}- · 演示 {m.fixture} / 真实 {m.count - m.fixture}

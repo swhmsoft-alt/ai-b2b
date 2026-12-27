@@ -1,0 +1,29 @@
+---
+import Dashboard from '../../layouts/Dashboard.astro';
+import { getCollection } from 'astro:content';
+import '../../styles/docs.css';
+
+const docs = (await getCollection('docs')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<Dashboard title="方法论与文档">
+  <div class="crumb"><a href="/">链路总览</a> / 方法论与文档</div>
+  <h1>方法论与文档</h1>
+  <p class="meta">
+    GEO System 三层文档体系：使用说明书（B2B 客户）/ 架构开发文档（开发者）/ 算法白皮书（技术负责人与策略专家）
+  </p>
+
+  <div class="doc-grid">
+    {
+      docs.map((d) => (
+        <a class="doc-card" href={`/docs/${d.id}/`}>
+          <div class="doc-order">DOC 0{d.data.order}</div>
+          <div class="doc-title">{d.data.title}</div>
+          <div class="doc-desc">{d.data.description}</div>
+          <div class="doc-audience">适用：{d.data.audience}</div>
+          <div class="doc-more">阅读全文 →</div>
+        </a>
+      ))
+    }
+  </div>
+</Dashboard>

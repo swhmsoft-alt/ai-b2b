@@ -237,11 +237,11 @@ export const MODULE_COPY: Record<string, ModuleCopy> = {
     pitch: '为每条关键结论配齐来源、数据、时间、主体、链接与冲突处理。',
   },
   entities: {
-    title: '全球品牌实体对齐',
-    enTitle: 'Brand Entity Consistency',
+    title: '全网实体与站外佐证',
+    enTitle: 'Entity & External Corroboration',
     short: '实体权威',
     crumb: '实体权威档案',
-    pitch: '让品牌、公司主体与作者资质跨平台可识别、可核验。',
+    pitch: '打通官网与第三方认证库、行业名录、社媒的交叉核验，消除 AI 幻觉风控，赢得推荐信任。',
   },
   contents: {
     title: 'AI 友好型内容基建',
@@ -258,11 +258,11 @@ export const MODULE_COPY: Record<string, ModuleCopy> = {
     pitch: '确认内容能被搜索引擎与 AI 爬虫找到、抓到、读懂。',
   },
   citations: {
-    title: 'AI 引擎主动推荐',
-    enTitle: 'AI Citation & Mention',
+    title: 'AI 选型推荐与引用',
+    enTitle: 'AI Recommendation & Citation',
     short: 'AI 引用',
     crumb: 'AI 引用监测',
-    pitch: '追踪内容是否被 ChatGPT / Perplexity 等平台摘录引用且不失真。',
+    pitch: '区分“普通科普引用”与“采购短名单首推”，追踪品牌在 AI 选型回答中的推荐顺位。',
   },
   actions: {
     title: '高价值询盘转化',
