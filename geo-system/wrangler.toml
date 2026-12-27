@@ -1,0 +1,4 @@
+# geo-system：纯静态 Cloudflare Pages 项目（无 Worker、无 SSR）
+name = "geo-system"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-01"
