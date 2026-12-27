@@ -8,9 +8,11 @@ interface Props {
   citationStats?: { cited: number; recommended: number };
   /** 阶段四专属：归因就绪条数与合规风险条数（可选，缺省回退默认文案） */
   govStats?: { attributionReady: number; riskCount: number };
+  /** 阶段一 / 二专属：各模块业务口径尾串（如「覆盖 3 市场」），缺省回退旧文案 */
+  bizStats?: Record<string, string>;
 }
 
-const { stats, refCounts, citationStats, govStats } = Astro.props;
+const { stats, refCounts, citationStats, govStats, bizStats } = Astro.props;
 
 const metaOf = (key: string, layer: string, count: number): string => {
   if (key === 'citations' && citationStats) {
@@ -22,11 +24,21 @@ const metaOf = (key: string, layer: string, count: number): string => {
   if (key === 'compliance') {
     return `L${layer} · ${count} 条 · ${govStats?.riskCount ?? 0} 风险`;
   }
+  const bizTail = bizStats?.[key];
+  if (bizTail) return `L${layer} · ${count} 条 · ${bizTail}`;
   return `L${layer} · ${count} 条 · 引用 ${refCounts[key] ?? 0}`;
 };
 
-/** 全链路子环节微标签（主节点保持 L09 / L10 / L11 / LC 不变） */
+/** 全链路子环节微标签（主节点保持 L01–L11 / LC 不变） */
 const SUB_PILLS: Record<string, string[]> = {
+  scenarios: ['买家角色', '采购任务', '验收标准'],
+  demands: ['关键词', 'AI 提示词', '真实问法'],
+  intents: ['意图分级', '内容形态', '满足标准'],
+  competitors: ['竞品缺口', '差异化主张', '对比维度'],
+  evidences: ['六要素', '时效衰减', '冲突处理'],
+  entities: ['资质证书', '跨平台一致', '站外佐证'],
+  contents: ['结论前置', 'FAQ', '结构化数据'],
+  indexations: ['收录状态', '抓取异常', 'AI 爬虫'],
   citations: ['引用监测', '推荐短名单', '证据回链'],
   actions: ['询盘入口', '质量分级', '报价SLA', '打样验证', '成交复购'],
   measurements: ['多平台追踪', '询盘归因', 'A/B语料迭代'],
@@ -35,6 +47,14 @@ const SUB_PILLS: Record<string, string[]> = {
 
 /** 胶囊主名称覆盖（与 12 模块卡片主标题口径对齐，短版） */
 const PILL_NAMES: Record<string, string> = {
+  scenarios: '采购角色与场景',
+  demands: 'AI 真实提问库',
+  intents: '高意向商机分级',
+  competitors: '竞品差异化壁垒',
+  evidences: '工厂硬实力证据链',
+  entities: '全网实体与站外佐证',
+  contents: 'AI 友好型内容基建',
+  indexations: '搜索引擎与 AI 准入',
   citations: 'AI 选型推荐',
   actions: '高价值询盘转化',
   measurements: 'AI 获客归因与调优',

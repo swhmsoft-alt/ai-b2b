@@ -136,21 +136,34 @@ for (const { mod, id, data } of all) {
   if (data.fixture === true) fixtureCount += 1;
 }
 
-/** 证据六要素完整率 */
+/**
+ * 真实 / 演示隔离：
+ * 存在任意 fixture !== true 的真实记录时，六要素完整率与断点检测仅基于真实数据统计（屏蔽演示沙盘数据）；
+ * 真实记录为 0 条时回退演示数据。字段 / 枚举 / 断链校验保持全量，保证引用完整性。
+ */
+const realCount = all.length - fixtureCount;
+const useReal = realCount > 0;
+const inScope = (data) => (useReal ? data.fixture !== true : true);
+const scopedEntries = (mod) => [...store[mod].entries()].map(([id, data]) => ({ id, data })).filter((x) => inScope(x.data));
+const scopedAll = all.filter((x) => inScope(x.data));
+const scopeInfo = { mode: useReal ? 'real' : 'fixture', real: realCount, fixture: fixtureCount };
+
+/** 证据六要素完整率（按口径隔离） */
 let sixTotal = 0;
-for (const [, ev] of store.evidences) {
+const scopedEvidences = scopedEntries('evidences');
+for (const { data: ev } of scopedEvidences) {
   const present = SIX.filter((k) => typeof ev[k] === 'string' && ev[k].trim() !== '');
   sixTotal += present.length;
   if (present.length < SIX.length) {
     log('warn', `evidences/${ev.title ?? '?'}`, `六要素不完整：缺 ${SIX.filter((k) => !present.includes(k)).join(' / ')}`);
   }
 }
-const sixAvg = store.evidences.size ? (sixTotal / store.evidences.size).toFixed(2) : '0.00';
+const sixAvg = scopedEvidences.length ? (sixTotal / scopedEvidences.length).toFixed(2) : '0.00';
 
-/** 断点检测：某环节无人承接 / 无下游记录 */
+/** 断点检测：某环节无人承接 / 无下游记录（按口径隔离） */
 const referencedBy = (mod, field) =>
   new Set(
-    all
+    scopedAll
       .filter((x) => x.mod === mod)
       .flatMap((x) => (Array.isArray(x.data[field]) ? x.data[field] : [])),
   );
@@ -158,10 +171,10 @@ const referencedBy = (mod, field) =>
 const demandToIntent = referencedBy('intents', 'demandIds');
 const contentToIndex = referencedBy('indexations', 'contentIds');
 const contentToCite = referencedBy('citations', 'contentIds');
-for (const id of store.demands.keys()) {
+for (const { id } of scopedEntries('demands')) {
   if (!demandToIntent.has(id)) log('warn', `demands/${id}`, '断点：没有任何 intent 承接该需求');
 }
-for (const [id, c] of store.contents) {
+for (const { id, data: c } of scopedEntries('contents')) {
   if (!Array.isArray(c.evidenceIds) || c.evidenceIds.length === 0) {
     log('warn', `contents/${id}`, '断点：没有任何证据支撑');
   }
@@ -188,6 +201,7 @@ const generated = {
     warnings,
   },
   sixElement: { average: Number(sixAvg) },
+  scope: scopeInfo,
   modules: Object.keys(RULES).map((mod) => ({ key: mod, count: store[mod]?.size ?? 0 })),
   issues: issueList,
 };

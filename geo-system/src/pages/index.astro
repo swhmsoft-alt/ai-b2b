@@ -6,31 +6,43 @@ import { MODULES, MODULE_COPY } from '../lib/modules';
 import { getModuleEntries, type Row } from '../lib/loader';
 import { CHAIN_NODES, EDGE_DEFS } from '../lib/chain';
 import { countCitations, scoreEvidences } from '../lib/geo-algorithms';
+import { scopeRows } from '../lib/dataset';
 import gapsRaw from '../generated/gaps.json';
 import '../styles/home.css';
 
 interface GapsLite {
   totals: { records: number; fixture: number; real: number; errors: number; warnings: number };
   sixElement: { average: number };
+  scope?: { mode: 'real' | 'fixture'; real: number; fixture: number };
   issues: { level: string; kind: string; where: string; message: string }[];
 }
 
 const gaps = gapsRaw as GapsLite;
 
 const rowsByModule: Record<string, Row[]> = {};
-const stats = [];
+const allStats = [];
 for (const mod of Object.values(MODULES)) {
   const rows = await getModuleEntries(mod.key);
   rowsByModule[mod.key] = rows;
-  stats.push({
+  allStats.push({
     ...mod,
     count: rows.length,
     fixture: rows.filter((r) => r.fixture).length,
   });
 }
 
-const total = stats.reduce((s, m) => s + m.count, 0);
-const totalFixture = stats.reduce((s, m) => s + m.fixture, 0);
+/** 真实 / 演示隔离：存在任意真实记录时，全部指标仅基于真实数据；否则回退演示沙盘 */
+const scoped = scopeRows(rowsByModule);
+const dataRows = scoped.rows;
+const scopeInfo = scoped.info;
+
+const stats = allStats.map((m) => ({
+  ...m,
+  count: (dataRows[m.key] ?? []).length,
+  fixture: (dataRows[m.key] ?? []).filter((r) => r.fixture === true).length,
+}));
+
+const totalFixture = allStats.reduce((s, m) => s + m.fixture, 0);
 
 const warningsByModule: Record<string, number> = {};
 for (const it of gaps.issues) {
@@ -43,14 +55,14 @@ const statsWithWarn = stats.map((m) => ({ ...m, warnings: warningsByModule[m.key
 const chainStats: Record<string, { count: number; warnings: number }> = {};
 for (const node of CHAIN_NODES) {
   chainStats[node.moduleKey] = {
-    count: rowsByModule[node.moduleKey]?.length ?? 0,
+    count: dataRows[node.moduleKey]?.length ?? 0,
     warnings: warningsByModule[node.moduleKey] ?? 0,
   };
 }
 
 const edges = EDGE_DEFS.map((def) => {
   const targets = new Set<string>();
-  for (const row of rowsByModule[def.holder] ?? []) {
+  for (const row of dataRows[def.holder] ?? []) {
     const list = row[def.field];
     if (Array.isArray(list)) for (const id of list) targets.add(String(id));
   }
@@ -63,28 +75,57 @@ for (const node of CHAIN_NODES) refCounts[node.moduleKey] = 0;
 for (const e of edges) refCounts[e.to] = (refCounts[e.to] ?? 0) + e.count;
 
 /** L09 引用 / 推荐统计（推荐数口径：recommendedCount > position ∈ {first,listed} > cited 兜底） */
-const citationStats = countCitations(rowsByModule.citations ?? []);
+const citationStats = countCitations(dataRows.citations ?? []);
 
 /** 阶段四治理测量统计：归因就绪条数（L11）与合规风险条数（LC） */
-const attributionReady = (rowsByModule.measurements ?? []).filter(
+const attributionReady = (dataRows.measurements ?? []).filter(
   (r) =>
     typeof r.attributionModel === 'string' &&
     r.attributionModel.trim().length > 0 &&
     Array.isArray(r.trackedEngines) &&
     r.trackedEngines.length > 0
 ).length;
-const riskCount = (rowsByModule.compliance ?? []).filter((r) => r.status !== 'pass').length;
+const riskCount = (dataRows.compliance ?? []).filter((r) => r.status !== 'pass').length;
 const govStats = { attributionReady, riskCount };
+
+/** 阶段一 / 二业务口径尾串（替代易误解的「引用 n」） */
+const SIX_FIELDS = ['source', 'data', 'publishedAt', 'subject', 'url', 'conflicts'];
+const demandsCovered = new Set(
+  (dataRows.intents ?? []).flatMap((r) => (Array.isArray(r.demandIds) ? r.demandIds.map(String) : [])),
+);
+const markets = new Set(
+  (dataRows.scenarios ?? []).map((r) => String(r.market ?? '').trim()).filter(Boolean),
+);
+const scopedEvidenceRows = dataRows.evidences ?? [];
+const sixScoped = scopedEvidenceRows.length
+  ? (
+      scopedEvidenceRows.reduce(
+        (sum, r) => sum + SIX_FIELDS.filter((k) => typeof r[k] === 'string' && String(r[k]).trim() !== '').length,
+        0,
+      ) / scopedEvidenceRows.length
+    ).toFixed(1)
+  : '0.0';
+const bizStats: Record<string, string> = {
+  scenarios: `覆盖 ${markets.size} 市场`,
+  demands: `意图覆盖 ${demandsCovered.size}`,
+  intents: `已完成 ${(dataRows.intents ?? []).filter((r) => r.status === 'done').length}`,
+  competitors: `有据 ${(dataRows.competitors ?? []).filter((r) => Array.isArray(r.evidenceIds) && r.evidenceIds.length > 0).length}`,
+  evidences: `六要素 ${sixScoped}/6`,
+  entities: `已核验 ${(dataRows.entities ?? []).filter((r) => typeof r.verifiedAt === 'string' && r.verifiedAt.trim() !== '').length}`,
+  contents: `已发布 ${(dataRows.contents ?? []).filter((r) => r.status === 'published').length}`,
+  indexations: `已收录 ${(dataRows.indexations ?? []).filter((r) => r.status === 'indexed').length}`,
+};
+const scopedTotal = stats.reduce((s, m) => s + m.count, 0);
 
 /** 4 个 B2B 业务指标（全部由现有 JSON / gaps.json 在构建期计算） */
 const sixAvg = gaps.sixElement.average;
-const ecs = scoreEvidences(rowsByModule.evidences ?? []);
+const ecs = scoreEvidences(dataRows.evidences ?? []);
 const healthyNodes = CHAIN_NODES.filter((n) => {
   const s = chainStats[n.moduleKey];
   return s && s.count > 0 && s.warnings === 0;
 }).length;
 const gapCount = gaps.issues.filter((i) => i.kind === 'gap').length;
-const complianceRows = rowsByModule['compliance'] ?? [];
+const complianceRows = dataRows['compliance'] ?? [];
 const compliancePass =
   gaps.totals.errors === 0 &&
   complianceRows.length > 0 &&
@@ -128,20 +169,32 @@ const badgeOf = (m: { count: number; warnings: number }) =>
   </div>
 
   <p class="meta dev-only" style="margin-top:10px">
-    已注册模块 {stats.length} 个 · 记录 {total} 条（演示 {totalFixture} / 真实 {total - totalFixture}）· 校验错误
-    {gaps.totals.errors} · 警告 {gaps.totals.warnings} · 数据源 data/*.json
+    已注册模块 {stats.length} 个 · 统计口径 {scopeInfo.mode === 'real' ? '仅真实数据' : '演示沙盘'} · 记录 {scopedTotal} 条（真实
+    {scopeInfo.real} / 演示 {scopeInfo.fixture}）· 校验错误 {gaps.totals.errors} · 警告 {gaps.totals.warnings} · 数据源 data/*.json
   </p>
 
   {
-    totalFixture > 0 && (
-      <div class="notice dev-only">
-        当前含演示数据 {totalFixture} 条，仅用于跑通链路；录入真实数据（fixture: false）后指标默认按真实数据统计。
+    scopeInfo.mode === 'real' ? (
+      <div class="notice">
+        当前统计口径：仅真实企业数据（fixture: false）· 真实 {scopeInfo.real} 条 · 已自动屏蔽演示数据 {scopeInfo.fixture} 条
       </div>
+    ) : (
+      totalFixture > 0 && (
+        <div class="notice dev-only">
+          当前含演示数据 {totalFixture} 条，仅用于跑通链路；录入真实数据（fixture: false）后指标将自动切换为「仅真实数据」口径。
+        </div>
+      )
     )
   }
 
   <h2>四阶段 B2B 价值漏斗</h2>
-  <StageLanes stats={chainStats} refCounts={refCounts} citationStats={citationStats} govStats={govStats} />
+  <StageLanes
+    stats={chainStats}
+    refCounts={refCounts}
+    citationStats={citationStats}
+    govStats={govStats}
+    bizStats={bizStats}
+  />
 
   <h2>12 个核心模块</h2>
   <div class="mod-grid">

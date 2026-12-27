@@ -6,6 +6,7 @@
  *   3) ACVI AI 引用可见度指数
  */
 import type { Row } from './loader';
+import { scopeList, scopeLists, scopeModuleMap } from './dataset';
 
 /* ============================ 公共工具 ============================ */
 
@@ -112,7 +113,7 @@ export interface EvidenceSummary {
 }
 
 export function scoreEvidences(rows: Row[], now: Date = new Date()): EvidenceSummary {
-  const items = rows.map((r) => scoreEvidence(r, now)).sort((a, b) => a.score - b.score);
+  const items = scopeList(rows).map((r) => scoreEvidence(r, now)).sort((a, b) => a.score - b.score);
   const avg = items.length
     ? Number((items.reduce((sum, it) => sum + it.score, 0) / items.length).toFixed(1))
     : 0;
@@ -157,7 +158,8 @@ export const BREAKPOINT_LABELS: Record<BreakpointKind, string> = {
   'rfq-without-sla': '询盘无响应机制（RFQ without SLA）',
 };
 
-export function detectBreakpoints(rowsByModule: Record<string, Row[]>): Breakpoint[] {
+export function detectBreakpoints(input: Record<string, Row[]>): Breakpoint[] {
+  const rowsByModule = scopeModuleMap(input);
   const out: Breakpoint[] = [];
   const demands = rowsByModule.demands ?? [];
   const intents = rowsByModule.intents ?? [];
@@ -340,7 +342,7 @@ export interface CitationStats {
 /** 推荐数口径：recommendedCount（显式）> inShortlist=true > position ∈ {first, listed}；不使用 cited 兜底 */
 export function countRecommendations(citations: Row[]): number {
   let total = 0;
-  for (const c of citations) {
+  for (const c of scopeList(citations)) {
     if (typeof c.recommendedCount === 'number' && Number.isFinite(c.recommendedCount)) {
       total += c.recommendedCount;
       continue;
@@ -356,9 +358,10 @@ export function countRecommendations(citations: Row[]): number {
 }
 
 export function countCitations(citations: Row[]): CitationStats {
+  const scoped = scopeList(citations);
   let cited = 0;
-  for (const c of citations) if (c.cited === true) cited += 1;
-  return { cited, recommended: countRecommendations(citations), total: citations.length };
+  for (const c of scoped) if (c.cited === true) cited += 1;
+  return { cited, recommended: countRecommendations(scoped), total: scoped.length };
 }
 
 /* ============================ 三层引用依据漏斗 ============================ */
@@ -377,9 +380,10 @@ export interface CitationFunnelResult {
 }
 
 export function evaluateCitationFunnel(
-  rowsByModule: Record<string, Row[]>,
+  input: Record<string, Row[]>,
   now: Date = new Date(),
 ): CitationFunnelResult[] {
+  const rowsByModule = scopeModuleMap(input);
   const contents = rowsByModule.contents ?? [];
   const indexations = rowsByModule.indexations ?? [];
   const evidences = rowsByModule.evidences ?? [];
@@ -465,7 +469,8 @@ export interface AcviResult {
   n: number;
 }
 
-export function computeAcvi(citations: Row[], contents: Row[]): AcviResult {
+export function computeAcvi(citationRows: Row[], contentRows: Row[]): AcviResult {
+  const [citations, contents] = scopeLists([citationRows, contentRows]);
   const n = citations.length;
   if (n === 0) return { index: 0, mentionRate: 0, citationRate: 0, avgPosition: 0, n: 0 };
 
