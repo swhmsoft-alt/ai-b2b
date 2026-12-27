@@ -1,0 +1,15 @@
+{
+  "title": "ASTM B348 适用范围与 Grade 5 对应关系",
+  "claim": "Grade 5（Ti-6Al-4V）棒材适用 ASTM B348 标准",
+  "source": "ASTM B348 标准原文（演示引用）",
+  "data": "标准条款规定 Grade 5 的化学成分与力学性能要求",
+  "publishedAt": "2024-01-01",
+  "updatedAt": "2026-01-01",
+  "validUntil": null,
+  "subject": "ASTM International",
+  "url": "https://www.astm.org/b0348-13.html",
+  "conflicts": "与 ISO 5832-3 部分力学指标口径不同；以 ASTM B348 为主，备注差异",
+  "entityIds": ["ent-titanium-sample-org"],
+  "contentIds": ["cnt-titanium-supplier-guide"],
+  "fixture": true
+}

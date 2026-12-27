@@ -1,0 +1,23 @@
+{
+  "name": "geo-system",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/validate.mjs && astro dev",
+    "validate": "node scripts/validate.mjs",
+    "check": "astro check && node scripts/validate.mjs",
+    "prebuild": "node scripts/validate.mjs",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/preact": "^6.1.7",
+    "astro": "^7.5.1",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^6.0.3"
+  }
+}

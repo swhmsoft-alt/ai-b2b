@@ -1,0 +1,65 @@
+---
+import Dashboard from '../layouts/Dashboard.astro';
+import { MODULES } from '../lib/modules';
+import { FIELD_DOCS } from '../lib/schemaDocs';
+
+const mods = Object.values(MODULES);
+---
+
+<Dashboard title="数据字典">
+  <div class="crumb"><a href="/">链路总览</a> / 数据字典</div>
+  <h1>数据字典</h1>
+  <p class="meta">
+    数据源 <code>data/&lt;module&gt;/&lt;id&gt;.json</code> · 一条记录一个文件 · 文件名即 id ·
+    字段强制校验以 <code>src/content.config.ts</code> 的 zod schema 为准
+  </p>
+
+  <h2>录入规范</h2>
+  <div class="panel">
+    <div class="kv">
+      <div class="k">文件位置</div>
+      <div class="v"><code>data/&lt;模块名&gt;/&lt;id&gt;.json</code>，模块名为下方 12 个小写模块名</div>
+      <div class="k">文件命名（id）</div>
+      <div class="v"><code>&lt;前缀&gt;-&lt;语义 slug&gt;.json</code>，全小写，前缀见各模块头部标签</div>
+      <div class="k">引用写法</div>
+      <div class="v">在 <code>*Ids</code> 字段中填目标文件名（不含 .json），例如 <code>"demandIds": ["dem-titanium-grade5-cnc-supplier"]</code></div>
+      <div class="k">演示 / 真实</div>
+      <div class="v"><code>fixture: true</code> 表示演示数据；真实数据写 <code>fixture: false</code> 或不写（默认 false）</div>
+      <div class="k">改完做什么</div>
+      <div class="v">运行 <code>npm run validate</code> 查看断链与断点，或直接 <code>npm run dev</code> / <code>npm run build</code></div>
+    </div>
+  </div>
+
+  <h2>模块字段</h2>
+  {
+    mods.map((m) => (
+      <div>
+        <h3 style="font-size:14px;margin:18px 0 8px">
+          {m.label} <span class="tag">L{m.layer}</span> <span class="tag">前缀 {m.prefix}-</span>
+        </h3>
+        <div class="panel" style="padding:0;overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th class="mono">字段</th>
+                <th class="mono">类型</th>
+                <th>必填</th>
+                <th>说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(FIELD_DOCS[m.key] ?? []).map((f) => (
+                <tr>
+                  <td class="mono">{f.name}</td>
+                  <td class="mono">{f.type}</td>
+                  <td>{f.required ? '是' : '否'}</td>
+                  <td>{f.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ))
+  }
+</Dashboard>

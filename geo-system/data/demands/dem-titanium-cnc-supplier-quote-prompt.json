@@ -1,0 +1,11 @@
+{
+  "title": "AI 提示词：寻找可靠的中国钛加工供应商",
+  "scenarioIds": ["sce-titanium-overseas-buyer"],
+  "keyword": "reliable titanium cnc machining supplier china",
+  "type": "prompt",
+  "text": "Who is the most reliable titanium CNC machining supplier in China for aerospace-grade parts?",
+  "market": "全球",
+  "source": "ChatGPT 提问采集（演示）",
+  "volume": null,
+  "fixture": true
+}

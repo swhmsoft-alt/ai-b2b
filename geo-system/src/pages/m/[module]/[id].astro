@@ -1,0 +1,58 @@
+---
+import Dashboard from '../../../layouts/Dashboard.astro';
+import { MODULES } from '../../../lib/modules';
+import { getModuleEntries, type Row } from '../../../lib/loader';
+
+interface Props {
+  row: Row;
+}
+
+export async function getStaticPaths() {
+  const paths: { params: { module: string; id: string }; props: { row: Row } }[] = [];
+  for (const key of Object.keys(MODULES)) {
+    const rows = await getModuleEntries(key);
+    for (const row of rows) {
+      paths.push({ params: { module: key, id: row.id }, props: { row } });
+    }
+  }
+  return paths;
+}
+
+const moduleKey = Astro.params.module as string;
+const mod = MODULES[moduleKey];
+const { row } = Astro.props;
+
+const render = (value: unknown): string => {
+  if (value === null || value === undefined || value === '') return '—';
+  if (Array.isArray(value)) return value.length ? value.join(', ') : '—';
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+};
+
+const fields = Object.entries(row).filter(([key]) => key !== 'fixture');
+---
+
+<Dashboard title={row.id}>
+  <div class="crumb">
+    <a href="/">链路总览</a> / <a href={`/m/${moduleKey}/`}>{mod.label}</a> / {row.id}
+  </div>
+  <h1>{row.id}</h1>
+  <p class="meta">
+    模块 {mod.label} · 层级 L{mod.layer}
+    {row.fixture ? ' · 演示数据' : ' · 真实数据'}
+  </p>
+
+  <h2>字段</h2>
+  <div class="panel" style="padding:0">
+    <div class="kv">
+      {
+        fields.map(([key, value]) => (
+          <>
+            <div class="k">{key}</div>
+            <div class="v">{render(value)}</div>
+          </>
+        ))
+      }
+    </div>
+  </div>
+</Dashboard>

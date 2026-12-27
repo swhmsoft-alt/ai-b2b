@@ -1,0 +1,89 @@
+---
+import Dashboard from '../layouts/Dashboard.astro';
+import ChainMap from '../components/ChainMap.astro';
+import { MODULES } from '../lib/modules';
+import { getModuleEntries, type Row } from '../lib/loader';
+import { CHAIN_NODES, EDGE_DEFS } from '../lib/chain';
+import gapsRaw from '../generated/gaps.json';
+
+interface GapsLite {
+  totals: { records: number; fixture: number; real: number; errors: number; warnings: number };
+  sixElement: { average: number };
+  issues: { level: string; kind: string; where: string; message: string }[];
+}
+
+const gaps = gapsRaw as GapsLite;
+
+const rowsByModule: Record<string, Row[]> = {};
+const stats = [];
+for (const mod of Object.values(MODULES)) {
+  const rows = await getModuleEntries(mod.key);
+  rowsByModule[mod.key] = rows;
+  stats.push({
+    ...mod,
+    count: rows.length,
+    fixture: rows.filter((r) => r.fixture).length,
+  });
+}
+
+const total = stats.reduce((s, m) => s + m.count, 0);
+const totalFixture = stats.reduce((s, m) => s + m.fixture, 0);
+
+const warningsByModule: Record<string, number> = {};
+for (const it of gaps.issues) {
+  const mod = it.where.split('/')[0];
+  warningsByModule[mod] = (warningsByModule[mod] ?? 0) + 1;
+}
+
+const chainStats: Record<string, { count: number; warnings: number }> = {};
+for (const node of CHAIN_NODES) {
+  chainStats[node.moduleKey] = {
+    count: rowsByModule[node.moduleKey]?.length ?? 0,
+    warnings: warningsByModule[node.moduleKey] ?? 0,
+  };
+}
+
+const edges = EDGE_DEFS.map((def) => {
+  const targets = new Set<string>();
+  for (const row of rowsByModule[def.holder] ?? []) {
+    const list = row[def.field];
+    if (Array.isArray(list)) for (const id of list) targets.add(String(id));
+  }
+  return { from: def.from, to: def.to, count: targets.size };
+});
+---
+
+<Dashboard title="链路总览">
+  <div class="crumb">GEO 闭环 · 阶段 1 全链路看图</div>
+  <h1>链路总览</h1>
+  <p class="meta">
+    已注册模块 {stats.length} 个 · 记录 {total} 条（演示 {totalFixture} / 真实 {total - totalFixture}）· 校验错误
+    {gaps.totals.errors} · 警告 {gaps.totals.warnings} · 证据六要素完整率 {gaps.sixElement.average} / 6
+  </p>
+
+  {
+    totalFixture > 0 && (
+      <div class="notice">
+        当前含演示数据 {totalFixture} 条，仅用于跑通链路；录入真实数据（fixture: false）后指标默认按真实数据统计。
+      </div>
+    )
+  }
+
+  <h2>链路图谱</h2>
+  <ChainMap stats={chainStats} edges={edges} />
+
+  <h2>模块</h2>
+  <div class="grid">
+    {
+      stats.map((m) => (
+        <a class="card" href={`/m/${m.key}/`}>
+          <div class="k">LAYER {m.layer}</div>
+          <div class="t">{m.label}</div>
+          <div class="n">
+            {m.count} 条{m.fixture > 0 ? ` · 演示 ${m.fixture}` : ''} · 前缀 <code>{m.prefix}-</code>
+          </div>
+        </a>
+      ))
+    }
+  </div>
+</Dashboard>

@@ -1,0 +1,9 @@
+{
+  "title": "AI 爬虫抓取检查（演示：未收录）",
+  "contentIds": ["cnt-titanium-supplier-guide"],
+  "channel": "ai-crawler",
+  "checkAt": "2026-12-10",
+  "status": "not_indexed",
+  "issues": ["未在 llms.txt 中声明该路径", "答案块缺少来源标注"],
+  "fixture": true
+}

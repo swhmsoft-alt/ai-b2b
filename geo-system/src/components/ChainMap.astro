@@ -1,0 +1,132 @@
+---
+import { CHAIN_NODES, NODE_H, NODE_W, chainPath } from '../lib/chain';
+
+interface Edge {
+  from: string;
+  to: string;
+  count: number;
+}
+
+interface Props {
+  stats: Record<string, { count: number; warnings: number }>;
+  edges: Edge[];
+}
+
+const { stats, edges } = Astro.props;
+const nodeByKey = Object.fromEntries(CHAIN_NODES.map((n) => [n.moduleKey, n]));
+
+const healthColor = (key: string): string => {
+  const s = stats[key] ?? { count: 0, warnings: 0 };
+  if (s.count === 0) return '#f2555a';
+  if (s.warnings > 0) return '#f2b53c';
+  return '#00e5a0';
+};
+---
+
+<div class="panel" style="overflow-x:auto">
+  <svg
+    viewBox="0 0 1120 470"
+    width="100%"
+    style="min-width:900px;height:auto"
+    role="img"
+    aria-label="GEO 全链路图谱：节点为模块，连线为引用关系"
+  >
+    <defs>
+      <marker
+        id="geo-arrow"
+        viewBox="0 0 10 10"
+        refX="9"
+        refY="5"
+        markerWidth="6"
+        markerHeight="6"
+        orient="auto-start-reverse"
+      >
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#3a4c66"></path>
+      </marker>
+    </defs>
+
+    {
+      edges.map((e) => {
+        const a = nodeByKey[e.from];
+        const b = nodeByKey[e.to];
+        if (!a || !b) return null;
+        return (
+          <path
+            d={chainPath(a, b)}
+            fill="none"
+            stroke={e.count > 0 ? '#3a4c66' : '#1b2534'}
+            stroke-width="1.4"
+            marker-end="url(#geo-arrow)"
+          />
+        );
+      })
+    }
+
+    {
+      CHAIN_NODES.map((n) => {
+        const s = stats[n.moduleKey] ?? { count: 0, warnings: 0 };
+        const color = healthColor(n.moduleKey);
+        return (
+          <a href={`/m/${n.moduleKey}/`}>
+            <g>
+              <rect
+                x={n.x}
+                y={n.y}
+                width={NODE_W}
+                height={NODE_H}
+                rx="8"
+                fill="#0f1828"
+                stroke={color}
+                stroke-width="1.5"
+              />
+              <text
+                x={n.x + 14}
+                y={n.y + 20}
+                fill={color}
+                style="font: 600 11px ui-monospace, monospace"
+              >
+                L{n.layer}
+              </text>
+              <text x={n.x + 14} y={n.y + 40} fill="#e6f0ff" style="font: 600 14px system-ui">
+                {n.label}
+              </text>
+              <text
+                x={n.x + 14}
+                y={n.y + 58}
+                fill="#8ca0b8"
+                style="font: 11px ui-monospace, monospace"
+              >
+                {s.count} 条{s.warnings > 0 ? ` · ${s.warnings} 断点` : ''}
+              </text>
+            </g>
+          </a>
+        );
+      })
+    }
+
+    {
+      edges.map((e) => {
+        const a = nodeByKey[e.from];
+        const b = nodeByKey[e.to];
+        if (!a || !b || e.count === 0) return null;
+        const mx = (a.x + NODE_W / 2 + b.x + NODE_W / 2) / 2;
+        const my = (a.y + NODE_H / 2 + b.y + NODE_H / 2) / 2;
+        return (
+          <text
+            x={mx}
+            y={my - 4}
+            fill="#8ca0b8"
+            text-anchor="middle"
+            style="font: 10px ui-monospace, monospace"
+          >
+            {e.count}
+          </text>
+        );
+      })
+    }
+  </svg>
+
+  <div class="meta" style="margin-top:10px">
+    色彩：绿 = 有数据且无断点 · 黄 = 有断点 · 红 = 空模块；连线数字为引用条数，点击节点进入模块
+  </div>
+</div>

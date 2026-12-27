@@ -1,0 +1,10 @@
+{
+  "title": "竞品缺口：仅有泛化产品页，缺标准与合规细节",
+  "demandIds": ["dem-titanium-grade5-cnc-supplier"],
+  "competitor": "竞品 A（演示）",
+  "gap": "未声明 ASTM B348 与 DIN 的对应关系，也没有 EN 10204 3.1 材质证明说明",
+  "ourClaim": "以 ASTM / DIN 双标准对照表 + 炉批号追溯说明，承接欧洲采购的核价需求",
+  "compareDims": ["标准覆盖", "材质证明", "按图加工能力", "交期"],
+  "evidenceIds": ["evi-astm-b348-scope"],
+  "fixture": true
+}

@@ -1,0 +1,230 @@
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+/**
+ * 阶段 1：只注册 demands 单模块（金丝雀）。
+ * 每个模块：data/<模块>/*.json，一个文件一条记录，文件名即 id。
+ * fixture = true 表示演示数据，仅用于跑通链路，指标默认排除。
+ */
+const fixture = z.boolean().default(false);
+
+const demands = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './data/demands' }),
+  schema: z.object({
+    title: z.string(),
+    scenarioIds: z.array(z.string()).default([]),
+    keyword: z.string(),
+    type: z.enum(['keyword', 'longtail', 'prompt', 'question']),
+    text: z.string(),
+    market: z.string(),
+    source: z.string(),
+    volume: z.number().nullable().default(null),
+    fixture,
+  }),
+});
+
+const scenarios = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './data/scenarios' }),
+  schema: z.object({
+    title: z.string(),
+    role: z.string(),
+    stage: z.enum(['awareness', 'consideration', 'decision', 'retention']),
+    task: z.string(),
+    constraints: z.array(z.string()).default([]),
+    successCriteria: z.string(),
+    market: z.string(),
+    fixture,
+  }),
+});
+
+const intents = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './data/intents' }),
+  schema: z.object({
+    title: z.string(),
+    demandIds: z.array(z.string()).default([]),
+    intentType: z.enum(['informational', 'navigational', 'transactional', 'comparative', 'operational', 'generative']),
+    task: z.string(),
+    contentForm: z.string(),
+    satisfactionCriteria: z.string(),
+    status: z.enum(['draft', 'active', 'done']).default('draft'),
+    fixture,
+  }),
+});
+
+const competitors = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './data/competitors' }),
+  schema: z.object({
+    title: z.string(),
+    demandIds: z.array(z.string()).default([]),
+    competitor: z.string(),
+    gap: z.string(),
+    ourClaim: z.string(),
+    compareDims: z.array(z.string()).default([]),
+    evidenceIds: z.array(z.string()).default([]),
+    fixture,
+  }),
+});
+
+const entities = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './data/entities' }),
+  schema: z.object({
+    name: z.string(),
+    type: z.enum(['brand', 'author', 'org', 'product']),
+    aliases: z.array(z.string()).default([]),
+    credentials: z.array(z.string()).default([]),
+    sameAs: z.array(z.string()).default([]),
+    description: z.string(),
+    verifiedAt: z.string().nullable().default(null),
+    fixture,
+  }),
+});
+
+const evidences = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './data/evidences' }),
+  schema: z.object({
+    title: z.string(),
+    claim: z.string(),
+    source: z.string(),
+    data: z.string(),
+    publishedAt: z.string(),
+    updatedAt: z.string(),
+    validUntil: z.string().nullable().default(null),
+    subject: z.string(),
+    url: z.string(),
+    conflicts: z.string().default(''),
+    entityIds: z.array(z.string()).default([]),
+    contentIds: z.array(z.string()).default([]),
+    fixture,
+  }),
+});
+
+const contents = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './data/contents' }),
+  schema: z.object({
+    title: z.string(),
+    demandIds: z.array(z.string()).default([]),
+    intentIds: z.array(z.string()).default([]),
+    evidenceIds: z.array(z.string()).default([]),
+    url: z.string(),
+    blocks: z
+      .array(
+        z.object({
+          type: z.enum(['answer', 'faq', 'table', 'steps', 'definition']),
+          summary: z.string(),
+        }),
+      )
+      .default([]),
+    schemaTypes: z.array(z.string()).default([]),
+    updatedAt: z.string(),
+    boundary: z.string(),
+    status: z.enum(['draft', 'review', 'published']).default('draft'),
+    fixture,
+  }),
+});
+
+const indexations = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './data/indexations' }),
+  schema: z.object({
+    title: z.string(),
+    contentIds: z.array(z.string()).default([]),
+    channel: z.string(),
+    checkAt: z.string(),
+    status: z.enum(['indexed', 'not_indexed', 'blocked']),
+    issues: z.array(z.string()).default([]),
+    fixture,
+  }),
+});
+
+const citations = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './data/citations' }),
+  schema: z.object({
+    title: z.string(),
+    contentIds: z.array(z.string()).default([]),
+    platform: z.string(),
+    query: z.string(),
+    cited: z.boolean(),
+    snippet: z.string().default(''),
+    checkAt: z.string(),
+    fidelity: z.enum(['exact', 'partial', 'distorted']).default('exact'),
+    fixture,
+  }),
+});
+
+const actions = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './data/actions' }),
+  schema: z.object({
+    title: z.string(),
+    contentIds: z.array(z.string()).default([]),
+    cta: z.string(),
+    landingUrl: z.string(),
+    event: z.string(),
+    attribution: z.string().default(''),
+    metric: z.object({
+      ctr: z.number().nullable().default(null),
+      dwell: z.number().nullable().default(null),
+      conv: z.number().nullable().default(null),
+      repeat: z.number().nullable().default(null),
+    }),
+    period: z.string(),
+    fixture,
+  }),
+});
+
+const refTypeEnum = z.enum([
+  'scenarios',
+  'demands',
+  'intents',
+  'competitors',
+  'entities',
+  'evidences',
+  'contents',
+  'indexations',
+  'citations',
+  'actions',
+]);
+
+const measurements = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './data/measurements' }),
+  schema: z.object({
+    title: z.string(),
+    refType: refTypeEnum,
+    refId: z.string(),
+    hypothesis: z.string(),
+    variantA: z.string(),
+    variantB: z.string(),
+    result: z.string(),
+    decision: z.string(),
+    createdAt: z.string(),
+    fixture,
+  }),
+});
+
+const compliance = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './data/compliance' }),
+  schema: z.object({
+    title: z.string(),
+    refType: refTypeEnum,
+    refId: z.string(),
+    type: z.enum(['copyright', 'privacy', 'timeliness', 'risk']),
+    status: z.enum(['pass', 'warn', 'fail']),
+    note: z.string().default(''),
+    reviewedAt: z.string(),
+    fixture,
+  }),
+});
+
+export const collections = {
+  scenarios,
+  demands,
+  intents,
+  competitors,
+  entities,
+  evidences,
+  contents,
+  indexations,
+  citations,
+  actions,
+  measurements,
+  compliance,
+};

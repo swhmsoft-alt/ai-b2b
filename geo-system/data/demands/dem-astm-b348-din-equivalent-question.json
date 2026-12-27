@@ -1,0 +1,11 @@
+{
+  "title": "真实问法：ASTM B348 与 DIN 标准如何对应",
+  "scenarioIds": ["sce-titanium-overseas-buyer"],
+  "keyword": "astm b348 din equivalent titanium",
+  "type": "question",
+  "text": "Does titanium grade 5 meet ASTM B348 and which DIN standard is the equivalent?",
+  "market": "欧洲",
+  "source": "客户邮件原话（演示）",
+  "volume": null,
+  "fixture": true
+}

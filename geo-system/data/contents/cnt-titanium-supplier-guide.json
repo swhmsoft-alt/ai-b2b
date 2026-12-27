@@ -1,0 +1,21 @@
+{
+  "title": "钛合金 CNC 加工供应商选型指南（答案块）",
+  "demandIds": [
+    "dem-titanium-grade5-cnc-supplier",
+    "dem-titanium-cnc-supplier-quote-prompt",
+    "dem-astm-b348-din-equivalent-question"
+  ],
+  "intentIds": ["int-titanium-supplier-compare", "int-astm-b348-din-equivalent"],
+  "evidenceIds": ["evi-astm-b348-scope"],
+  "url": "/titanium-cnc-supplier-guide/",
+  "blocks": [
+    { "type": "answer", "summary": "结论前置：Grade 5 符合 ASTM B348；欧洲采购需按牌号核对 DIN 对应标准。" },
+    { "type": "table", "summary": "标准对照表：ASTM B348 / DIN / ISO 5832-3 适用边界" },
+    { "type": "faq", "summary": "FAQ：ASTM B348 与 DIN 如何对应？材质证明怎么给？" }
+  ],
+  "schemaTypes": ["FAQPage", "TechArticle"],
+  "updatedAt": "2026-12-01",
+  "boundary": "仅适用于 Grade 2 / Grade 5 棒材与机加工件，不含板材与锻件",
+  "status": "published",
+  "fixture": true
+}

@@ -1,0 +1,91 @@
+---
+import Dashboard from '../layouts/Dashboard.astro';
+import gapsRaw from '../generated/gaps.json';
+
+interface Issue {
+  level: string;
+  kind: string;
+  where: string;
+  message: string;
+}
+
+interface Gaps {
+  generatedAt: string;
+  totals: { records: number; fixture: number; real: number; errors: number; warnings: number };
+  sixElement: { average: number };
+  modules: { key: string; count: number }[];
+  issues: Issue[];
+}
+
+const gaps = gapsRaw as Gaps;
+
+const KIND_LABEL: Record<string, string> = {
+  'broken-ref': '断链引用',
+  gap: '环节断点',
+  'six-element': '证据六要素',
+  field: '字段问题',
+};
+
+const grouped = Object.entries(
+  gaps.issues.reduce<Record<string, Issue[]>>((acc, it) => {
+    (acc[it.kind] ??= []).push(it);
+    return acc;
+  }, {}),
+);
+---
+
+<Dashboard title="断点与校验报告">
+  <div class="crumb"><a href="/">链路总览</a> / 断点与校验报告</div>
+  <h1>断点与校验报告</h1>
+  <p class="meta">
+    由 <code>scripts/validate.mjs</code> 生成于 {gaps.generatedAt} · 记录 {gaps.totals.records} 条（演示
+    {gaps.totals.fixture} / 真实 {gaps.totals.real}）· 错误 {gaps.totals.errors} · 警告 {gaps.totals.warnings}
+    · 证据六要素完整率 {gaps.sixElement.average} / 6
+  </p>
+
+  {
+    gaps.issues.length === 0 ? (
+      <div class="panel" style="margin-top:14px">
+        当前没有断链、断点或完整率问题。
+      </div>
+    ) : (
+      grouped.map(([kind, items]) => (
+        <div>
+          <h2>
+            {KIND_LABEL[kind] ?? kind} <span class="tag warn">{items.length}</span>
+          </h2>
+          <div class="panel" style="padding:0;overflow-x:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th class="mono">位置</th>
+                  <th>说明</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((it) => (
+                  <tr>
+                    <td class="mono">{it.where}</td>
+                    <td>{it.message}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))
+    )
+  }
+
+  <h2>模块条目数</h2>
+  <div class="grid">
+    {
+      gaps.modules.map((m) => (
+        <a class="card" href={`/m/${m.key}/`}>
+          <div class="k">{m.key}</div>
+          <div class="t">{m.count} 条</div>
+        </a>
+      ))
+    }
+  </div>
+</Dashboard>

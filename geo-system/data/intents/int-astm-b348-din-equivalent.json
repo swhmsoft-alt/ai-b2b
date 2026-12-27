@@ -1,0 +1,10 @@
+{
+  "title": "信息型：确认 ASTM B348 与 DIN 标准对应关系",
+  "demandIds": ["dem-astm-b348-din-equivalent-question"],
+  "intentType": "informational",
+  "task": "确认 Grade 5 是否符合 ASTM B348，以及欧洲对应的 DIN 标准",
+  "contentForm": "定义块 + 对照表 + FAQ",
+  "satisfactionCriteria": "一句话结论 + 标准编号对照 + 适用边界",
+  "status": "active",
+  "fixture": true
+}

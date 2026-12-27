@@ -1,0 +1,10 @@
+{
+  "title": "比较型：在多家钛加工供应商之间做筛选",
+  "demandIds": ["dem-titanium-grade5-cnc-supplier", "dem-titanium-cnc-supplier-quote-prompt"],
+  "intentType": "comparative",
+  "task": "对比候选供应商的工艺能力、标准覆盖与合规资质",
+  "contentForm": "对比表 + FAQ + 工艺能力矩阵",
+  "satisfactionCriteria": "一屏内给出可对比维度与结论，无需跳转多个页面",
+  "status": "active",
+  "fixture": true
+}

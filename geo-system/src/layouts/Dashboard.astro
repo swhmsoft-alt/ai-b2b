@@ -1,0 +1,39 @@
+---
+import '../styles/global.css';
+import { MODULES } from '../lib/modules';
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+const nav = Object.values(MODULES);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · GEO System</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/">GEO<span>SYSTEM</span></a>
+      <nav>
+        <a href="/">链路总览</a>
+        <a href="/gaps/">断点报告</a>
+        <a href="/schema/">数据字典</a>
+        {
+          nav.map((m) => (
+            <a href={`/m/${m.key}/`}>{m.label.split(' · ')[0]}</a>
+          ))
+        }
+      </nav>
+    </header>
+    <main class="wrap">
+      <slot />
+    </main>
+    <footer class="foot">GEO SYSTEM · 阶段 1 全链路看图（只读）· 数据源 data/*.json</footer>
+  </body>
+</html>

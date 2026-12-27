@@ -1,0 +1,11 @@
+{
+  "title": "ChatGPT 提问引用检查（演示）",
+  "contentIds": ["cnt-titanium-supplier-guide"],
+  "platform": "ChatGPT",
+  "query": "Who is the most reliable titanium CNC machining supplier in China for aerospace-grade parts?",
+  "cited": true,
+  "snippet": "Grade 5 钛合金 CNC 加工供应商需提供 ASTM B348 材质证明与 EN 10204 3.1…",
+  "checkAt": "2026-12-15",
+  "fidelity": "exact",
+  "fixture": true
+}

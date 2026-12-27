@@ -1,0 +1,11 @@
+{
+  "title": "指南页 RFQ 转化路径（演示）",
+  "contentIds": ["cnt-titanium-supplier-guide"],
+  "cta": "提交图纸获取 48 小时核价",
+  "landingUrl": "/rfq/",
+  "event": "rfq_submit",
+  "attribution": "自然搜索 + AI 引用归因（演示）",
+  "metric": { "ctr": 0.048, "dwell": 132, "conv": 0.021, "repeat": 0.15 },
+  "period": "2026-12",
+  "fixture": true
+}

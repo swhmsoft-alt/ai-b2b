@@ -1,0 +1,12 @@
+{
+  "title": "结论前置 vs 结论后置 A/B（演示）",
+  "refType": "contents",
+  "refId": "cnt-titanium-supplier-guide",
+  "hypothesis": "结论前置 + 来源标注可提升 AI 摘录引用率",
+  "variantA": "结论置顶 + 来源标注 + 更新时间",
+  "variantB": "结论置于背景说明之后",
+  "result": "A 组引用率 +18%（演示数据）",
+  "decision": "保留变体 A，月末复测",
+  "createdAt": "2026-12-18",
+  "fixture": true
+}

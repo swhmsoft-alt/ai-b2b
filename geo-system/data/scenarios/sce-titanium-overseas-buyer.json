@@ -1,0 +1,10 @@
+{
+  "title": "海外航空航天钛加工采购商 · 选型评估阶段",
+  "role": "航空航天零部件采购工程师 / 寻源经理",
+  "stage": "consideration",
+  "task": "在 2–3 家中国钛加工供应商中筛出可做 Grade 5 精密件、能提供 EN 10204 3.1 材质证明的工厂",
+  "constraints": ["需按图加工（STEP/IGES）", "MOQ 与交期需明确", "签图前需 NDA 保密"],
+  "successCriteria": "拿到可核价的技术方案 + 材质证明样本 + 交期承诺",
+  "market": "北美 / 欧洲",
+  "fixture": true
+}
