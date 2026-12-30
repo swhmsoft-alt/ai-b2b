@@ -1,0 +1,52 @@
+# MANIFEST — seo-audit-tool v2.0.0（内部 On Page SEO 体检工具 · 自含子项目）
+# packagedAt: 2026-12-30T09:49:06.812Z
+# files: 47 · bytes: 691447
+# format: sha256  bytes  relative-path
+
+d2ce7dd6752cc6d8f22613b11dbe3de390debc6f87bab14c68c923488228498b     13312  README.md
+429557e8c7e2d16207bc78dcf2dcc13a3da07bf149a3313183ccfe493ce5df21      1042  astro.config.mjs
+472269ccefa9e0282ecd13422907b4077102045b2c05c335188d481893a3a547      6565  config/keyword-rules.ts
+ba7b4b8f57d600bb63bf63772523a77e7a3ff188a04574f27f2ff8e2af9dc382     30513  config/seo-rules.ts
+6af0533bd4d065445d08076fac7bdd926d19162b405f35f62fab1ad873cc0483      1654  config/sites.example.ts
+11047038fe0b4a4a0c9ef6e88762aefd86aac89748f4eb5d25591b5d5a325e67      6616  config/sites.ts
+aa1d0180a40880c8f8d6a035e81edd93e94ebd08c84b9ef9b7a23ba4e4a7aa65     12048  docs/IMPLEMENTATION_PLAN.md
+c79b00b18c465a4e0b0d0f07377e07527b0e4ebaaf5965d9e5a9867c003b08ea      8555  docs/PORTING.md
+632a834ae242998481db85bae6d47298457a583bed1898dc5a5b8aa0d5a0941b     35465  docs/SPEC.md
+ebe3fc45b7041268d5b5cae00c18eae2ce77eb3e4631e05b439987f84156b35c     13172  lib/audit-engine.ts
+e2bb4fc9b04047f2b5dceb24d82f36e4e9bd56664f6af277e86214e05e50ae97      3055  lib/brand.ts
+46f34efd2a308ed9f6e10a8ed6521e23ef0b871a114cfe1d8a0dd1dcbdf5bef1      8510  lib/demand.ts
+d1b5c445a2b09393fa25a1ef3b3d877dbc7741447d591aa95ef9194fb0ffa133     22485  lib/doc-model.ts
+3daf7a14111d8e74426ed7242c86061e747c20614200fa0d0e625883936b6ecc     11441  lib/intent.ts
+65afd23d431adce2f44e83fb22c34746d67de46450a57ed81030c5c007c420c1      6903  lib/matrix.ts
+f9249f05ccdc769d7d1bd83b05ee2cea0644aaf4becbb98f8056763f361284e2     12279  lib/page-source.ts
+06b33bc3bac56d9b048701ddb64d80d8efd4032dc54eff164d8fd9ba2d76d73f     22263  lib/schema-audit.ts
+19520f7e01808b99f2f450d40ec1b55b2cab5b2713d494156ba429ce3bd228c9     51462  lib/scoring.ts
+970f0351e28965b79da26d4cfc8e12ec71d2c09813b32d0c9a865d8a381eca9d      5752  lib/size-profile.ts
+5274feed464ee37cb845930706dc3fb2eebec3ac1b5e3006611eb28f00d1f53d      7227  lib/tokenize.ts
+29316b011f5bb6d5d7f1bbb234ba650704c639bb487328013ee162be8601e5ab    259117  package-lock.json
+23f256125f093215f6f6036064496066de22c9e114002d10ccb7351752ed1406       866  package.json
+1e006caa5dc1fdbc0de1170bcb1c8e44c7bbed2923bb383aa14bd806c1d44314     11119  scripts/audit-cli.ts
+0f8f870179f88b770f1f3ad349422385295c400431ef86a715266fd6c1efe62a      5388  scripts/check-portable.mjs
+8846bc54a9cfef621b7d00bfc332b74d297256a698d0bfb4d4da7ecc6c6115e1      7047  scripts/package.mjs
+00d4b95c6b755810582a2feec4690bac1ecfa93ab7716593f06c34d46949074b      3705  src/components/MatrixView.astro
+4f3f48c77e32323fb3a83fa6db1de075a7ab6465efcfb8d9150d1cfd69694ed2     26349  src/components/ReportView.astro
+faabf947ef51b20ecaacb117d1f6f0f07870be31068e2a384af74e04a41399ed     23196  src/pages/index.astro
+6fe7ac16e0e9a0a72e4a87d6da56c1b62897e73ac3b66aeb0f75e0ceb629bfb0       202  src/styles/global.css
+eb82e0d99d3b289d0c70aafaf41c3a50b7fbf43ee22086ef9a2a39f83f780a7b      2535  tests/t10-cjk-segmenter.test.ts
+d5115c326334f638100c6fa73bd300977406a22fed5e0c7a3b866f7ee27ad236      3697  tests/t11-keyword-quality.test.ts
+847ac0f70fbbcc9caae81a0495c14678a734d78ce03f0a0b6bcdd015dab523ed      3585  tests/t12-internal-links.test.ts
+9a9fd8a04c391c83d883406c06f2496384738cb325e1a5c6b5daf1e12c9a8499     10283  tests/t13-schema-quality.test.ts
+65260229cc8b4dd84b0c6a75ea4c45ee310619f9e812a4d2e1e6d243cf05049c      3709  tests/t14-images.test.ts
+9a764f0d45ce128af33a5a53d055829ca2b395f5f9be7ad78918a3142ee5126e      4034  tests/t15-content-duplication.test.ts
+efdae2ed0da70ff5b6b4f66a02b54515bec4c5c6ce582cc3580589f079ee7185      6337  tests/t16-scoring-v2.test.ts
+dda53ade46738270cd7a4277cc918cf8b51099bbd4498324972a527278e00eb8      5712  tests/t17-calibration.test.ts
+1dce06294d7757708668fcc66041e324708e303673e8db73fb14a3a774fcdc1c      5209  tests/t18-intent-evidence.test.ts
+c4e0b5b910f9175ecd1c4b63a0c0b00b1255df002246f2f2084077fa346eb384      2856  tests/t3-density.test.ts
+eddc7daf8b53d3e8956415c3e19c020910e908ee5678b7789059f6ffe74e6c92      1910  tests/t4-keep-patterns.test.ts
+1275b113e2012471c352f0cfac096b13d856491a23d2aea14d6467c5b512f80f      3681  tests/t5-brand-isolation.test.ts
+8ff94369e5b8f9a4c0d76c8a98d6ab868961c6ec17c642711a40a17381a47000      4425  tests/t6-demand.test.ts
+e9c43bfc7a7c5edf846e5c02bbb71fd8b68328e04dcfa973d96508daa3c558cd      7002  tests/t7-page-source.test.ts
+ad5c5d462208907b330150247408753349a85817cf386001b0c6db782896358d      4329  tests/t8-engine-purity.test.ts
+20cd593bed099f41780575ba254691e2a1c3f4d3194f2a5493ddf42c556c7b25      4266  tests/t9-matrix-green.test.ts
+405f9c97876069b49ba17f17b6a3fba38d365af59615c2c2657d48e2cf3997c2       403  tsconfig.json
+e212f5d7e7d370902fb8e58b90612e6c26dd4458dc04f3f574badfecb151433c       166  vitest.config.ts

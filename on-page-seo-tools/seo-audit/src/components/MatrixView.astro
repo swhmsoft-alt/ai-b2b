@@ -1,0 +1,103 @@
+---
+/**
+ * 多页对比矩阵（SPEC §9）—— 指标行与标绿逻辑在 lib/matrix.ts（纯函数，可单测）。
+ */
+import ReportView from './ReportView.astro';
+import { buildMatrixRows, greenFlags, MATRIX_TOTAL_ROWS, type MatrixColumn } from '../../lib/matrix.ts';
+
+interface Props {
+  columns: MatrixColumn[];
+}
+
+const { columns } = Astro.props;
+const rows = buildMatrixRows(columns);
+---
+
+<div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+  <table class="w-full text-left text-xs">
+    <caption class="px-3 py-2 text-left text-xs text-slate-500">
+      固定 {MATRIX_TOTAL_ROWS} 行（14 指标行 + 1 展开行）· 每行独立判定最优（★ = 最优，并列全部标绿）· 读取失败的列不参与标绿
+    </caption>
+    <thead class="bg-slate-100">
+      <tr>
+        <th scope="col" class="px-3 py-2 font-semibold text-slate-700">指标</th>
+        {
+          columns.map((column, index) => (
+            <th scope="col" class="px-3 py-2 font-semibold text-slate-700">
+              <a href={`#detail-${index}`} class="underline decoration-dotted hover:text-sky-700">
+                {column.label}
+              </a>
+            </th>
+          ))
+        }
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => {
+          const flags = greenFlags(row);
+          return (
+            <tr class="border-t border-slate-100 align-top">
+              <th scope="row" class="px-3 py-2 font-medium text-slate-700">
+                {row.label}
+              </th>
+              {columns.map((column, index) => (
+                <td
+                  class:list={[
+                    'px-3 py-2',
+                    flags[index] === true
+                      ? 'bg-emerald-50 font-semibold text-emerald-800'
+                      : column.report === null
+                        ? 'text-rose-600'
+                        : 'text-slate-700',
+                  ]}
+                >
+                  {flags[index] === true && (
+                    <span class="mr-1" aria-hidden="true">
+                      ★
+                    </span>
+                  )}
+                  {flags[index] === true && <span class="sr-only">最优：</span>}
+                  {row.display[index]}
+                </td>
+              ))}
+            </tr>
+          );
+        })
+      }
+      <tr class="border-t border-slate-100 bg-slate-50">
+        <th scope="row" class="px-3 py-2 font-medium text-slate-700">
+          {MATRIX_TOTAL_ROWS} · 展开完整报告
+        </th>
+        {
+          columns.map((column, index) => (
+            <td class="px-3 py-2">
+              <a href={`#detail-${index}`} class="font-medium text-sky-700 underline decoration-dotted">
+                展开 {column.label}
+              </a>
+            </td>
+          ))
+        }
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="mt-6 space-y-4">
+  {
+    columns.map((column, index) => (
+      <details id={`detail-${index}`} class="rounded-xl border border-slate-200 bg-white p-3">
+        <summary class="cursor-pointer text-sm font-semibold text-slate-800">展开完整报告 · {column.label}</summary>
+        <div class="mt-3">
+          {column.report !== null ? (
+            <ReportView report={column.report} label={column.label} />
+          ) : (
+            <p class="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-700">
+              读取失败 [{column.errorCode ?? 'UNKNOWN'}]：{column.errorMessage ?? '未知错误'}
+            </p>
+          )}
+        </div>
+      </details>
+    ))
+  }
+</div>

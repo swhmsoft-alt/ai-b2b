@@ -1,0 +1,33 @@
+{
+  "name": "seo-audit-tool",
+  "description": "Internal On Page SEO audit tool (self-contained subproject)",
+  "type": "module",
+  "version": "2.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.6"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "start": "node ./dist/server/entry.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "audit": "node scripts/audit-cli.ts",
+    "check:portable": "node scripts/check-portable.mjs",
+    "package": "node scripts/package.mjs"
+  },
+  "dependencies": {
+    "@astrojs/node": "^9.4.0",
+    "@tailwindcss/vite": "^4.1.17",
+    "astro": "^5.16.0",
+    "cheerio": "^1.1.2",
+    "tailwindcss": "^4.1.17",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

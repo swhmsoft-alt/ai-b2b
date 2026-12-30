@@ -1,0 +1,505 @@
+---
+/**
+ * 内部 On Page SEO 体检工具（V2.0）—— 唯一页面。
+ * 原生 <form method="POST"> → 服务端同页渲染结果；无 /api/*、无动态路由、无持久化。
+ */
+import { z } from 'zod';
+import '../styles/global.css';
+import ReportView from '../components/ReportView.astro';
+import MatrixView from '../components/MatrixView.astro';
+import type { MatrixColumn } from '../../lib/matrix.ts';
+import { auditPage, type AuditReport } from '../../lib/audit-engine.ts';
+import { getPage } from '../../lib/page-source.ts';
+import { compressionSizes } from '../../lib/size-profile.ts';
+import { loadSites, parseCustomSite, resolveSite, type SiteConfig } from '../../config/sites.ts';
+import { DEFAULT_PROFILE, PROFILES, PROFILE_LABELS, type Profile } from '../../config/seo-rules.ts';
+
+export const prerender = false;
+
+const formSchema = z.object({
+  mode: z.enum(['single', 'compare']),
+  site: z.string().min(1, '请填写站点域名或 URL'),
+  path: z.string().optional().default(''),
+  urls: z.string().optional().default(''),
+  profile: z.enum(['b2b-product', 'guide', 'comparison']),
+  keywords: z.string().min(1, '目标词必填'),
+});
+
+interface FormState {
+  mode: 'single' | 'compare';
+  site: string;
+  path: string;
+  urls: string;
+  profile: Profile;
+  keywords: string;
+}
+
+const sites = loadSites();
+let form: FormState = {
+  mode: 'single',
+  site: sites[0]?.label ?? '',
+  path: '',
+  urls: '',
+  profile: DEFAULT_PROFILE,
+  keywords: '',
+};
+let errors: string[] = [];
+let singleReport: AuditReport | null = null;
+let columns: MatrixColumn[] = [];
+let singleError: { code: string; message: string } | null = null;
+let keywordList: string[] = [];
+
+if (Astro.request.method === 'POST') {
+  const formData = await Astro.request.formData();
+  const raw = {
+    mode: String(formData.get('mode') ?? 'single'),
+    site: String(formData.get('site') ?? ''),
+    path: String(formData.get('path') ?? ''),
+    urls: String(formData.get('urls') ?? ''),
+    profile: String(formData.get('profile') ?? DEFAULT_PROFILE),
+    keywords: String(formData.get('keywords') ?? ''),
+  };
+  form = {
+    mode: raw.mode === 'compare' ? 'compare' : 'single',
+    site: raw.site,
+    path: raw.path,
+    urls: raw.urls,
+    profile: (PROFILES as readonly string[]).includes(raw.profile) ? (raw.profile as Profile) : DEFAULT_PROFILE,
+    keywords: raw.keywords,
+  };
+
+  const parsed = formSchema.safeParse(raw);
+  if (!parsed.success) {
+    errors = parsed.error.issues.map((issue) => issue.message);
+  } else {
+    keywordList = raw.keywords.split(',').map((k) => k.trim()).filter((k) => k !== '');
+    if (keywordList.length === 0) errors.push('目标词必填（1–5 个，逗号分隔）');
+    if (keywordList.length > 5) errors.push(`目标词最多 5 个（当前 ${keywordList.length} 个）`);
+
+    let site = resolveSite(sites, form.site);
+    let effectiveSites: SiteConfig[] = sites;
+    if (site === undefined) {
+      // 自定义输入：白名单未命中 → 按「域名 / 完整 URL」构造一次性站点（不落库、不写死域名）
+      const custom = parseCustomSite(form.site);
+      if (custom !== null) {
+        site = custom.site;
+        effectiveSites = [...sites, custom.site];
+        if (form.mode === 'single' && form.path.trim() === '' && custom.path !== '') form.path = custom.path;
+      }
+    }
+    if (site === undefined) {
+      errors.push('站点无法解析：请填写域名（如 your-domain.com）或完整 URL');
+    } else if (form.mode === 'single') {
+      if (form.path.trim() === '') errors.push('单页体检需要填写站内路径');
+    } else {
+      const lines = form.urls.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== '');
+      if (lines.length < 2 || lines.length > 5) errors.push(`对比模式需要 2–5 行 URL（当前 ${lines.length} 行）`);
+    }
+
+    if (errors.length === 0 && site !== undefined) {
+      const audit = (html: string, url: string): AuditReport =>
+        auditPage({
+          html,
+          url,
+          profile: form.profile,
+          targetKeywords: keywordList,
+          siteId: site.id,
+          brandTerms: site.brandTerms,
+          transfer: compressionSizes(html),
+        });
+
+      if (form.mode === 'single') {
+        const result = await getPage({ site, target: form.path, sites: effectiveSites });
+        if (!result.ok) singleError = { code: result.code, message: result.message };
+        else singleReport = audit(result.html, result.finalUrl);
+      } else {
+        const lines = form.urls.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== '');
+        for (const line of lines) {
+          const result = await getPage({ site, target: line, sites: effectiveSites });
+          if (!result.ok) {
+            columns.push({ label: line, url: line, report: null, errorCode: result.code, errorMessage: result.message });
+          } else {
+            columns.push({ label: result.finalUrl, url: result.finalUrl, report: audit(result.html, result.finalUrl) });
+          }
+        }
+      }
+    }
+  }
+}
+
+const payload = JSON.stringify({
+  mode: form.mode,
+  profile: form.profile,
+  keywords: keywordList,
+  reports: singleReport !== null ? [singleReport] : columns.map((c) => c.report),
+  errors: columns.filter((c) => c.report === null).map((c) => ({ url: c.url, code: c.errorCode, message: c.errorMessage })),
+});
+
+const faqs: { q: string; a: string }[] = [
+  { q: '积分怎么扣？', a: '本工具为公司内部使用，不涉及积分、额度或计费；页面读取失败会返回可读错误。' },
+  { q: '这个分数能保证排名吗？', a: '本工具只做 On Page 自查，是拿排名的必要条件，不是充分条件。' },
+  { q: '结果会保存吗？', a: '不保存。结果只存在于当前页面渲染中，刷新即失，不落库、不写历史记录。' },
+  { q: '为什么有的页面显示「读取失败」？', a: '本地构建产物不存在且白名单 HTTP 读取失败（超时 / 超 2MB / 重定向过多 / 被 SSRF 规则拦截）时会返回可读错误，不生成报告。' },
+  { q: '品牌词为什么写「未验证」？', a: '本工具不调用 SERP，无法确认品牌归属，只按站点独立判定并如实标注。' },
+  { q: '会执行页面里的 JS 吗？', a: '不会。只审 HTML 源码，因此报告会标注 SSR / CSR 风险。' },
+  { q: '为什么密度榜不改总分？', a: '密度榜是参考诊断，不参与评分与封顶；V2 起只有 P0 级严重问题（noindex / canonical 指向他页 / JSON-LD 无法解析）才会封顶。' },
+];
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>On Page SEO 体检（内部工具 V2.0）</title>
+  </head>
+  <body>
+    <main class="mx-auto w-full max-w-[1680px] px-4 py-8 sm:px-6 lg:px-8">
+      <header class="mb-6">
+        <h1 class="text-2xl font-bold text-slate-900">On Page SEO 体检（内部工具 V2.0）</h1>
+        <p class="mt-2 text-sm text-slate-600">只审 HTML 源码，不执行 JS。结果只存在于本次响应中，刷新即失。</p>
+        <p class="mt-3 rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm text-slate-700">
+          本工具只做 On Page 自查，是拿排名的<strong>必要条件</strong>，不是<strong>充分条件</strong>。
+        </p>
+        <p class="mt-2 text-xs text-slate-500">
+          V2 评分：7 模块加权 100 分；密度榜 / 唯一词占比 / HTML 绝对体积等降级为参考指标；仅 P0 级严重问题可封顶。V2 分数与 V1 不可直接对比。
+        </p>
+      </header>
+
+      <form method="POST" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" id="audit-form">
+        <div class="grid gap-4 md:grid-cols-2">
+          <fieldset class="md:col-span-2">
+            <legend class="mb-2 text-sm font-semibold text-slate-800">模式</legend>
+            <div class="flex flex-wrap gap-4 text-sm">
+              <label class="flex items-center gap-2">
+                <input type="radio" name="mode" value="single" checked={form.mode === 'single'} /> 单页体检
+              </label>
+              <label class="flex items-center gap-2">
+                <input type="radio" name="mode" value="compare" checked={form.mode === 'compare'} /> 多页对比（同词）
+              </label>
+            </div>
+          </fieldset>
+
+          <div>
+            <label for="site" class="mb-1 block text-sm font-semibold text-slate-800">站点（域名 / URL，可自定义）</label>
+            <input
+              id="site"
+              name="site"
+              type="text"
+              value={form.site}
+              list="site-options"
+              placeholder="your-domain.com"
+              autocomplete="off"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              required
+            />
+            <datalist id="site-options">
+              {
+                sites.map((site) => (
+                  <option value={site.label}>{site.id}</option>
+                ))
+              }
+            </datalist>
+            <p class="mt-1 text-xs text-slate-500">
+              可直接填任意域名或完整 URL（下拉为常用站点候选）。自定义站点只在本页生效、不保存，无本地产物时走 HTTP 取页；内网/本机地址会被拦截。
+            </p>
+          </div>
+
+          <div>
+            <label for="profile" class="mb-1 block text-sm font-semibold text-slate-800">档位</label>
+            <select id="profile" name="profile" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" required>
+              {
+                PROFILES.map((profile) => (
+                  <option value={profile} selected={profile === form.profile}>
+                    {PROFILE_LABELS[profile]}
+                  </option>
+                ))
+              }
+            </select>
+          </div>
+
+          <div data-mode-block="single">
+            <label for="path" class="mb-1 block text-sm font-semibold text-slate-800">路径（单页模式）</label>
+            <input
+              id="path"
+              name="path"
+              type="text"
+              value={form.path}
+              placeholder="/parts/"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+            <p class="mt-1 text-xs text-slate-500">站内路径，自动补全为以 / 开头与结尾。</p>
+          </div>
+
+          <div data-mode-block="compare">
+            <label for="urls" class="mb-1 block text-sm font-semibold text-slate-800">
+              URL 列表（对比模式，2–5 行）
+            </label>
+            <textarea id="urls" name="urls" rows="4" placeholder="/parts/" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{form.urls}</textarea>
+          </div>
+
+          <div class="md:col-span-2">
+            <label for="keywords" class="mb-1 block text-sm font-semibold text-slate-800">
+              目标关键词（必填，1–5 个，逗号分隔）
+            </label>
+            <input
+              id="keywords"
+              name="keywords"
+              type="text"
+              value={form.keywords}
+              placeholder="Custom Titanium Parts"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+          >
+            开始体检
+          </button>
+          {
+            (singleReport !== null || columns.length > 0) && (
+              <button type="button" id="copy-md" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                一键复制 Markdown 给 AI
+              </button>
+            )
+          }
+          <span id="copy-status" class="text-xs text-slate-500" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+      {
+        errors.length > 0 && (
+          <div class="mt-5 rounded-xl border border-rose-300 bg-rose-50 p-4" role="alert">
+            <p class="text-sm font-semibold text-rose-800">输入有误，未执行体检：</p>
+            <ul class="mt-1 list-disc space-y-1 pl-5 text-sm text-rose-700">
+              {errors.map((message) => (
+                <li>{message}</li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+
+      {
+        singleError !== null && (
+          <div class="mt-5 rounded-xl border border-rose-300 bg-rose-50 p-4" role="alert">
+            <p class="text-sm font-semibold text-rose-800">读取失败，未生成任何报告</p>
+            <p class="mt-1 text-sm text-rose-700">
+              [{singleError.code}] {singleError.message}
+            </p>
+          </div>
+        )
+      }
+
+      {
+        singleReport !== null && (
+          <div class="mt-6">
+            <ReportView report={singleReport} />
+          </div>
+        )
+      }
+
+      {
+        columns.length > 0 && (
+          <div class="mt-6">
+            <MatrixView columns={columns} />
+          </div>
+        )
+      }
+
+      <div id="copy-fallback" class="mt-4 hidden">
+        <label for="copy-fallback-text" class="mb-1 block text-sm font-semibold text-slate-800">
+          自动复制失败 —— 请手动全选并复制下面的 Markdown
+        </label>
+        <textarea id="copy-fallback-text" rows="10" class="w-full rounded-lg border border-slate-300 p-3 font-mono text-xs"></textarea>
+      </div>
+
+      <section class="mt-10">
+        <h2 class="text-lg font-semibold text-slate-900">FAQ</h2>
+        <div class="mt-3 space-y-2">
+          {
+            faqs.map((item) => (
+              <details class="rounded-lg border border-slate-200 bg-white p-3">
+                <summary class="cursor-pointer text-sm font-semibold text-slate-800">{item.q}</summary>
+                <p class="mt-2 text-sm text-slate-700">{item.a}</p>
+              </details>
+            ))
+          }
+        </div>
+      </section>
+
+      <footer class="mt-10 border-t border-slate-200 pt-4 text-xs text-slate-500">
+        本工具只做 On Page 自查，是拿排名的必要条件，不是充分条件。结果不落盘、不写 cookie、刷新即失。
+      </footer>
+    </main>
+
+    <script type="application/json" id="audit-payload" set:html={payload} />
+
+    <script is:inline>
+      (function () {
+        var radios = document.querySelectorAll('input[name="mode"]');
+        function sync() {
+          var mode = 'single';
+          radios.forEach(function (r) {
+            if (r.checked) mode = r.value;
+          });
+          document.querySelectorAll('[data-mode-block]').forEach(function (el) {
+            el.style.display = el.getAttribute('data-mode-block') === mode ? '' : 'none';
+          });
+        }
+        radios.forEach(function (r) {
+          r.addEventListener('change', sync);
+        });
+        sync();
+      })();
+    </script>
+
+    <script>
+      // 一键复制 Markdown 给 AI（V2 报告结构；navigator.clipboard，失败降级 textarea）
+      function kb(bytes: number | null | undefined): string {
+        if (bytes === null || bytes === undefined) return 'N/A';
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function buildMarkdown(payload: any): string {
+        const L: string[] = [];
+        const reports = (payload.reports ?? []).filter((r: any) => r !== null && r !== undefined);
+        L.push('# On Page SEO 体检报告（V2.0）', '');
+        L.push(`- 模式：${payload.mode === 'compare' ? '多页对比（同词）' : '单页体检'}`);
+        L.push(`- 档位：${payload.profile}`);
+        L.push(`- 目标关键词：${(payload.keywords ?? []).join(' / ')}`);
+        L.push('- 说明：只做 On Page 自查（必要条件，非充分条件）；只审 HTML 源码，不执行 JS；V2 分数与 V1 不可直接对比。', '');
+
+        for (const r of reports) {
+          L.push(`## ${r.url}`, '');
+          L.push(`- 总分（V${r.scoringVersion}，封顶后）：${r.finalScore}（封顶前 ${r.rawScore}）`);
+          L.push(`- 正文词数：${r.wordCount} · 主题聚焦度（参考）：${r.focusScore}% · 品牌词：${r.brand?.label}`);
+          L.push(`- 渲染风险：${r.renderingRisk === 'csr-risk' ? 'CSR 风险（只审源码）' : 'SSR'}`);
+          for (const cap of r.caps ?? []) L.push(`- 封顶：[${cap.itemId}] 上限 ${cap.cap} — ${cap.basis}`);
+          L.push('', '### 模块得分（7 模块加权 = 100）', '', '| 模块 | 得分/满分 | 权重 | 达成率 |', '| --- | --- | --- | --- |');
+          for (const m of r.modules ?? []) {
+            L.push(`| ${m.title} | ${m.score}/${m.maxScore} | ${m.weight} | ${(m.ratio * 100).toFixed(1)}% |`);
+          }
+          L.push('');
+
+          const issues = r.issues ?? {};
+          const block = (title: string, items: any[]): void => {
+            L.push(`### ${title}（${items.length}）`, '');
+            for (const it of items) {
+              L.push(`- **[${it.impact}] ${it.title}** — ${it.result}`);
+              L.push(`  - 依据：${it.rationale}`);
+              if (it.evidence) L.push(`  - 证据：${it.evidence}`);
+              L.push(`  - 建议：${it.advice}`);
+            }
+            if (items.length === 0) L.push('- 无');
+            L.push('');
+          };
+          block('真实问题（必须修复 P0/P1）', issues.mustFix ?? []);
+          block('优化建议（P2/P3）', issues.optimize ?? []);
+          block('需人工确认', issues.review ?? []);
+
+          const s = r.sizes;
+          L.push('### HTML 体积构成', '', '| 检测项 | 结果 |', '| --- | --- |');
+          L.push(`| HTML 原始大小 | ${kb(s.totalBytes)} |`);
+          L.push(`| 内联 CSS | ${kb(s.inlineCssBytes)} |`);
+          L.push(`| 内联 JS | ${kb(s.inlineJsBytes)} |`);
+          L.push(`| 内联 SVG | ${kb(s.inlineSvgBytes)} |`);
+          L.push(`| JSON-LD | ${kb(s.inlineJsonLdBulleBytes)} |`);
+          L.push(`| Base64 图片 | ${kb(s.base64Bytes)} |`);
+          L.push(`| 主内容(main) | ${kb(s.mainContentBytes)} |`);
+          L.push(`| 模板外壳 | ${kb(s.templateBytes)} |`);
+          L.push(`| Gzip（本地估算） | ${kb(r.compression?.gzipBytes)} |`);
+          L.push(`| Brotli（本地估算） | ${kb(r.compression?.brotliBytes)} |`, '');
+          for (const advice of r.sizeAdvice ?? []) L.push(`- ${advice}`);
+          if ((r.sizeAdvice ?? []).length > 0) L.push('');
+
+          const ls = r.linkStats;
+          L.push('### 内链分类', '');
+          L.push(`- 全部 ${ls.total}：导航 ${ls.nav} · 页脚 ${ls.footer} · 面包屑 ${ls.breadcrumb} · 正文 ${ls.body} + 产品 ${ls.product} + 服务 ${ls.service} + 转化 ${ls.conversion} · 跨子域 ${ls.crossSubdomain} · 其他 ${ls.other}`);
+          L.push(`- 正文内链去重 ${ls.bodyUnique} · 重复 ${ls.duplicates} · 无效 ${ls.invalid} · 无语义锚文本 ${ls.genericAnchors} · 导航页脚占比 ${(ls.navShare * 100).toFixed(0)}%`, '');
+          const sc = r.schema;
+          L.push('### Schema 实体关系', '');
+          L.push(`- JSON-LD 块 ${sc.blockCount}（合法 ${sc.validBlockCount}）· 类型：${(sc.types ?? []).join(', ') || '无'}`);
+          L.push(`- Organization ×${sc.organizationCount}（@id：${(sc.organizationIds ?? []).join(', ') || '无'}）· 重复组织：${sc.duplicateOrganizations ? '是' : '否'}`);
+          L.push(`- 断裂 @id：${(sc.brokenRefs ?? []).join(', ') || '无'} · 引用不匹配：${(sc.missingLinks ?? []).join(', ') || '无'}`);
+          L.push(`- FAQPage ${sc.faqSchemaCount} 问 / 可见 FAQ ${sc.faqVisibleCount} 条 → ${sc.faqParity}`, '');
+
+          L.push('### 内容重复检测', '');
+          L.push(`- 唯一词占比（参考）：${(r.dup.uniqueRatio * 100).toFixed(0)}% · 检查句子 ${r.dup.checkedSentences} · 跳过术语句 ${r.dup.allowlistedTokens}`);
+          L.push(`- 完全相同句子 ${r.dup.exactSentences.length} 组 · 相似段落 ${r.dup.similarPairs.length} 组 · 模板化句 ${r.dup.boilerplate.length} 组`, '');
+
+          L.push('### 搜索意图诊断（规则 + 本地启发式）', '');
+          L.push(`- 页面类型：${r.intent.pageTypeLabel}（${(r.intent.pageTypeEvidence ?? []).join('; ')}）`);
+          L.push(`- 目标词意图：${r.intent.intentLabel}（${(r.intent.intentEvidence ?? []).join('; ')}）`);
+          L.push(`- 页面主题词：${(r.intent.topicTerms ?? []).join(', ')}`);
+          L.push(`- 能力项覆盖：${r.intent.covered}/${r.intent.mandatory}（无法确认 ${r.intent.unknown}）`);
+          for (const capability of r.intent.capabilities ?? []) {
+            const state = capability.state === 'covered' ? '有证据' : capability.state === 'unknown' ? '无法确认' : '无证据';
+            L.push(`  - [${state}] ${capability.label}${capability.evidence ? ` — ${capability.evidence}` : ''}`);
+          }
+          L.push('');
+        }
+
+        for (const err of payload.errors ?? []) {
+          L.push(`## 读取失败：${err.url}`, '', `- [${err.code ?? 'UNKNOWN'}] ${err.message ?? ''}`, '');
+        }
+        return L.join('\n');
+      }
+
+      const payloadEl = document.getElementById('audit-payload');
+      const copyBtn = document.getElementById('copy-md');
+      const statusEl = document.getElementById('copy-status');
+      const fallback = document.getElementById('copy-fallback');
+      const fallbackText = document.getElementById('copy-fallback-text') as HTMLTextAreaElement | null;
+
+      function showFallback(markdown: string, message: string): void {
+        if (fallback !== null) fallback.classList.remove('hidden');
+        if (fallbackText !== null) {
+          fallbackText.value = markdown;
+          fallbackText.focus();
+          fallbackText.select();
+        }
+        if (statusEl !== null) statusEl.textContent = message;
+      }
+
+      copyBtn?.addEventListener('click', async () => {
+        if (payloadEl === null) {
+          if (statusEl !== null) statusEl.textContent = '未找到报告数据（请重新体检一次）';
+          return;
+        }
+        let payload: unknown;
+        try {
+          payload = JSON.parse(payloadEl.textContent ?? '{}');
+        } catch {
+          if (statusEl !== null) statusEl.textContent = '报告数据解析失败（请重新体检一次）';
+          return;
+        }
+        const markdown = buildMarkdown(payload);
+        const canUseClipboard =
+          typeof navigator !== 'undefined' &&
+          navigator.clipboard !== undefined &&
+          (window.isSecureContext === true || window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+        if (!canUseClipboard) {
+          showFallback(markdown, '当前环境不允许自动复制，请在下方文本框手动复制（Ctrl+A → Ctrl+C）');
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(markdown);
+          if (statusEl !== null) statusEl.textContent = `已复制 Markdown 到剪贴板（${markdown.length} 字符）`;
+        } catch {
+          showFallback(markdown, '自动复制失败，请在下方文本框手动复制（Ctrl+A → Ctrl+C）');
+        }
+      });
+    </script>
+
+
+
+  </body>
+</html>

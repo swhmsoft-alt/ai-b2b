@@ -9,3 +9,7 @@ dist
 .env.production
 .DS_Store
 
+# on-page-seo-tools 分发包（由 npm run package 重新生成，不入库）
+dist-package
+on-page-seo-tools/dist-package.zip
+

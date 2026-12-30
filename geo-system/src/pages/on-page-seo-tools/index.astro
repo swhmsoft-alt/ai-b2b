@@ -1,0 +1,123 @@
+---
+import Dashboard from '../../layouts/Dashboard.astro';
+
+const PROFILES = [
+  { value: 'b2b-product', label: 'B2B 产品页' },
+  { value: 'guide', label: '指南 / 长文' },
+  { value: 'comparison', label: '对比 / 选型' },
+];
+---
+
+<Dashboard title="On Page SEO 体检">
+  <div class="crumb"><a href="/">链路总览</a> / On Page SEO 体检</div>
+  <h1>On Page SEO 体检（内部工具 V2）</h1>
+  <p class="meta">
+    只审 HTML 源码，不执行 JS；结果只存在于本次响应中，刷新即失。本工具只做 On Page 自查，是拿排名的必要条件，不是充分条件。
+  </p>
+
+  <form class="seo-form" method="POST" action="/on-page-seo-tools/">
+    <div class="seo-field">
+      <label for="seo-site">站点（域名 / URL，可自定义）</label>
+      <input id="seo-site" name="site" type="text" placeholder="your-domain.com" autocomplete="off" required />
+    </div>
+    <div class="seo-field">
+      <label for="seo-path">路径（单页）</label>
+      <input id="seo-path" name="path" type="text" placeholder="/parts/" />
+    </div>
+    <div class="seo-field">
+      <label for="seo-profile">档位</label>
+      <select id="seo-profile" name="profile">
+        {
+          PROFILES.map((p) => (
+            <option value={p.value}>{p.label}</option>
+          ))
+        }
+      </select>
+    </div>
+    <div class="seo-field seo-span">
+      <label for="seo-keywords">目标关键词（必填，1–5 个，逗号分隔）</label>
+      <input id="seo-keywords" name="keywords" type="text" placeholder="Custom Titanium Parts" required />
+    </div>
+    <div class="seo-actions">
+      <button type="submit">开始体检</button>
+      <span class="seo-hint">站点填任意域名或完整 URL；内网/本机地址会被拦截（SSRF 防护）。</span>
+    </div>
+  </form>
+
+  <section class="seo-notes">
+    <h2>口径说明</h2>
+    <ul>
+      <li>V2 评分：7 模块加权 100 分；密度榜 / 唯一词占比 / HTML 绝对体积等为参考指标，不进总分。</li>
+      <li>只有 P0 级严重问题（noindex / canonical 指向他页 / JSON-LD 无法解析）才能封顶总分。</li>
+      <li>抓取上限：10s 超时、2MB 体积、最多 5 跳重定向；读取失败只返回错误，不生成半份报告。</li>
+    </ul>
+  </section>
+</Dashboard>
+
+<style>
+  .seo-form {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 18px 0 24px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .seo-field label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .seo-field input,
+  .seo-field select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+  }
+  .seo-span,
+  .seo-actions {
+    grid-column: 1 / -1;
+  }
+  .seo-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .seo-actions button {
+    padding: 9px 18px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .seo-actions button:hover {
+    background: var(--accent-strong);
+  }
+  .seo-hint {
+    font-size: 12px;
+    color: var(--muted-soft);
+  }
+  .seo-notes ul {
+    margin: 0;
+    padding-left: 20px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.9;
+  }
+  @media (max-width: 720px) {
+    .seo-form {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

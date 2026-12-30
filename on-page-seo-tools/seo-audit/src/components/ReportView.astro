@@ -1,0 +1,373 @@
+---
+/**
+ * 单页报告（V2.0）：6 字段逐项 + 三汇总 + 体积构成 + 内链分类 + Schema 实体 + 内容重复 + 意图诊断
+ */
+import type { AuditReport, IssueItem } from '../../lib/audit-engine.ts';
+import { formatBytes, formatPercent } from '../../lib/size-profile.ts';
+
+interface Props {
+  report: AuditReport;
+  label?: string;
+}
+
+const { report, label } = Astro.props;
+const statusText = (v: string): string =>
+  v === 'passed' ? '通过' : v === 'warning' ? '警告' : v === 'failed' ? '失败' : 'N/A';
+const statusClass = (v: string): string =>
+  v === 'passed'
+    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+    : v === 'warning'
+      ? 'bg-amber-100 text-amber-800 border-amber-300'
+      : v === 'failed'
+        ? 'bg-rose-100 text-rose-800 border-rose-300'
+        : 'bg-slate-100 text-slate-600 border-slate-300';
+const impactClass = (impact: string): string =>
+  impact === 'P0' ? 'bg-rose-600 text-white' : impact === 'P1' ? 'bg-rose-100 text-rose-800' : impact === 'P2' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700';
+const profileLabels: Record<string, string> = { 'b2b-product': 'B2B 产品页', guide: '指南 / 长文', comparison: '对比页' };
+const sizes = [1, 2, 3, 4, 5];
+const s = report.sizes;
+const ls = report.linkStats;
+const sc = report.schema;
+const intent = report.intent;
+const issuesSections: { title: string; note: string; items: IssueItem[]; tone: string }[] = [
+  { title: '真实问题（必须修复）', note: '仅 P0/P1：会实际影响抓取、索引或内容承接', items: report.issues.mustFix, tone: 'border-rose-300 bg-rose-50' },
+  { title: '优化建议', note: 'P2/P3：做了更好，不做也不算错', items: report.issues.optimize, tone: 'border-amber-300 bg-amber-50' },
+  { title: '需人工确认', note: '仅凭 HTML 无法判断的项目（不自动编造结论）', items: report.issues.review, tone: 'border-slate-300 bg-slate-50' },
+];
+---
+
+<section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" data-report-url={report.url}>
+  <header class="flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <p class="text-xs text-slate-500">被审页面</p>
+      <h3 class="break-all text-base font-semibold text-slate-900">{label ?? report.url}</h3>
+      <p class="break-all text-xs text-slate-500">{report.url}</p>
+    </div>
+    <div class="text-right">
+      <p class="text-xs text-slate-500">总分（V{report.scoringVersion} · 封顶后）</p>
+      <p class="text-3xl font-bold text-slate-900">{report.finalScore}<span class="text-sm font-medium text-slate-500"> / 100</span></p>
+      <p class="text-xs text-slate-500">封顶前 {report.rawScore} · 档位 {profileLabels[report.profile]}</p>
+      <p class="text-[11px] text-slate-400">V2 评分口径与 V1 不可直接对比</p>
+    </div>
+  </header>
+
+  {
+    report.caps.length > 0 && (
+      <div class="mt-4 rounded-lg border border-rose-300 bg-rose-50 p-3">
+        <p class="text-sm font-semibold text-rose-800">总分已被封顶（仅 P0 触发）</p>
+        <ul class="mt-1 list-disc space-y-1 pl-5 text-xs text-rose-700">
+          {report.caps.map((cap) => (
+            <li>[{cap.itemId}] 上限 {cap.cap} — {cap.basis}</li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  <dl class="mt-4 grid grid-cols-2 gap-3 text-xs md:grid-cols-4">
+    <div class="rounded-lg bg-slate-50 p-3"><dt class="text-slate-500">正文词数</dt><dd class="text-base font-semibold text-slate-900">{report.wordCount}</dd></div>
+    <div class="rounded-lg bg-slate-50 p-3"><dt class="text-slate-500">主题聚焦度（参考）</dt><dd class="text-base font-semibold text-slate-900">{report.focusScore}%</dd></div>
+    <div class="rounded-lg bg-slate-50 p-3"><dt class="text-slate-500">品牌词状态</dt><dd class="text-sm font-semibold text-slate-900">{report.brand.label}</dd></div>
+    <div class="rounded-lg bg-slate-50 p-3"><dt class="text-slate-500">SSR / CSR 风险</dt><dd class="text-sm font-semibold text-slate-900">{report.renderingRisk === 'csr-risk' ? 'CSR 风险（只审源码）' : 'SSR'}</dd></div>
+    <div class="rounded-lg bg-slate-50 p-3"><dt class="text-slate-500">canonical</dt><dd class="break-all text-sm text-slate-900">{report.meta.canonical ?? '未声明'}</dd></div>
+    <div class="rounded-lg bg-slate-50 p-3"><dt class="text-slate-500">noindex</dt><dd class="text-sm font-semibold text-slate-900">{report.meta.noindex ? '有' : '无'}</dd></div>
+    <div class="rounded-lg bg-slate-50 p-3"><dt class="text-slate-500">hreflang</dt><dd class="text-sm text-slate-900">{report.meta.hreflang.length > 0 ? `${report.meta.hreflang.length} 个：${report.meta.hreflang.join(', ')}` : '未声明'}</dd></div>
+    <div class="rounded-lg bg-slate-50 p-3"><dt class="text-slate-500">HTML 体积（参考）</dt><dd class="text-base font-semibold text-slate-900">{formatBytes(s.totalBytes)}</dd></div>
+  </dl>
+
+  <div class="mt-6 grid gap-4 lg:grid-cols-3">
+    {
+      issuesSections.map((section) => (
+        <div class={`rounded-lg border p-3 ${section.tone}`}>
+          <p class="text-sm font-semibold text-slate-800">
+            {section.title}（{section.items.length}）
+          </p>
+          <p class="mt-0.5 text-[11px] text-slate-500">{section.note}</p>
+          <ul class="mt-2 space-y-2 text-xs">
+            {section.items.length === 0 && <li class="text-slate-500">— 无</li>}
+            {section.items.map((item) => (
+              <li class="rounded border border-white/60 bg-white/70 p-2">
+                <p class="font-medium text-slate-800">
+                  <span class={`mr-1 rounded px-1 py-0.5 text-[10px] ${impactClass(item.impact)}`}>{item.impact}</span>
+                  {item.title}
+                </p>
+                <p class="mt-1 text-slate-700">{item.result}</p>
+                <p class="mt-1 text-[11px] text-slate-500">依据：{item.rationale}</p>
+                {item.evidence !== undefined && <p class="mt-1 break-all font-mono text-[11px] text-slate-400">{item.evidence}</p>}
+                <p class="mt-1 text-[11px] text-slate-600">建议：{item.advice}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </div>
+
+  <div class="mt-6">
+    <h4 class="text-sm font-semibold text-slate-800">7 模块得分（加权 = 100）</h4>
+    <table class="mt-2 w-full text-left text-xs">
+      <thead class="bg-slate-50 text-slate-500">
+        <tr>
+          <th class="px-2 py-1 font-medium">模块</th>
+          <th class="px-2 py-1 font-medium">得分/满分</th>
+          <th class="px-2 py-1 font-medium">权重</th>
+          <th class="px-2 py-1 font-medium">达成率</th>
+          <th class="px-2 py-1 font-medium">加权贡献</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          report.modules.map((m) => (
+            <tr class="border-t border-slate-100">
+              <td class="px-2 py-1 text-slate-700">{m.title}</td>
+              <td class="px-2 py-1 font-mono">{m.score.toFixed(1)}/{m.maxScore.toFixed(0)}</td>
+              <td class="px-2 py-1 font-mono">{m.weight}</td>
+              <td class="px-2 py-1 font-mono">{(m.ratio * 100).toFixed(1)}%</td>
+              <td class="px-2 py-1 font-mono">{(m.ratio * m.weight).toFixed(1)}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="mt-6 space-y-4">
+    {
+      report.modules.map((module) => (
+        <div class="overflow-hidden rounded-lg border border-slate-200">
+          <div class="flex items-center justify-between bg-slate-100 px-3 py-2">
+            <h4 class="text-sm font-semibold text-slate-800">{module.title}</h4>
+            <span class="font-mono text-xs text-slate-600">
+              {module.score.toFixed(1)}/{module.maxScore.toFixed(0)} · 权重 {module.weight} · {(module.ratio * 100).toFixed(1)}%
+            </span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-white text-slate-500">
+                <tr>
+                  <th class="px-2 py-2 font-medium">检测项</th>
+                  <th class="px-2 py-2 font-medium">状态</th>
+                  <th class="px-2 py-2 font-medium">检测结果</th>
+                  <th class="px-2 py-2 font-medium">影响</th>
+                  <th class="px-2 py-2 font-medium">判断依据 / HTML 证据</th>
+                  <th class="px-2 py-2 font-medium">修复建议</th>
+                </tr>
+              </thead>
+              <tbody>
+                {module.items.map((item) => (
+                  <tr class="border-t border-slate-100 align-top">
+                    <td class="px-2 py-2 font-medium text-slate-800">
+                      {item.title}
+                      {item.referenceOnly === true && (
+                        <span class="ml-1 rounded bg-slate-100 px-1 py-0.5 text-[10px] text-slate-500">参考</span>
+                      )}
+                      {item.evidenceKind === 'heuristic' && (
+                        <span class="ml-1 rounded bg-sky-50 px-1 py-0.5 text-[10px] text-sky-700">启发式</span>
+                      )}
+                    </td>
+                    <td class="px-2 py-2">
+                      <span class={`inline-block rounded border px-1.5 py-0.5 text-[11px] ${statusClass(item.status)}`}>
+                        {statusText(item.status)}
+                      </span>
+                    </td>
+                    <td class="px-2 py-2 text-slate-700">{item.result}</td>
+                    <td class="px-2 py-2">
+                      {item.impact !== 'none' && (
+                        <span class={`rounded px-1 py-0.5 text-[10px] ${impactClass(item.impact)}`}>{item.impact}</span>
+                      )}
+                    </td>
+                    <td class="px-2 py-2 text-slate-600">
+                      {item.rationale}
+                      {item.evidence !== undefined && (
+                        <span class="mt-1 block break-all font-mono text-[11px] text-slate-400">{item.evidence}</span>
+                      )}
+                    </td>
+                    <td class="px-2 py-2 text-slate-600">{item.advice}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+  <div class="mt-8 grid gap-6 lg:grid-cols-2">
+    <div>
+      <h4 class="text-sm font-semibold text-slate-800">HTML 体积构成</h4>
+      <table class="mt-2 w-full text-left text-xs">
+        <tbody>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">原始 HTML 总大小</td><td class="px-2 py-1 text-right font-mono">{formatBytes(s.totalBytes)}</td><td class="px-2 py-1 text-right font-mono">100%</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">内联 CSS（style 标签）</td><td class="px-2 py-1 text-right font-mono">{formatBytes(s.inlineCssBytes)}</td><td class="px-2 py-1 text-right font-mono">{formatPercent(s.inlineCssBytes, s.totalBytes)}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">内联 JS（无 src 的 script）</td><td class="px-2 py-1 text-right font-mono">{formatBytes(s.inlineJsBytes)}</td><td class="px-2 py-1 text-right font-mono">{formatPercent(s.inlineJsBytes, s.totalBytes)}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">内联 SVG（共 {s.svgCount} 个，其中重复 {formatBytes(s.svgDuplicateBytes)}）</td><td class="px-2 py-1 text-right font-mono">{formatBytes(s.inlineSvgBytes)}</td><td class="px-2 py-1 text-right font-mono">{formatPercent(s.inlineSvgBytes, s.totalBytes)}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">内联 CSS 中重复声明块</td><td class="px-2 py-1 text-right font-mono">{formatBytes(s.cssDuplicateBytes)}</td><td class="px-2 py-1 text-right font-mono">{formatPercent(s.cssDuplicateBytes, s.inlineCssBytes)}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">JSON-LD（结构化数据）</td><td class="px-2 py-1 text-right font-mono">{formatBytes(s.inlineJsonLdBulleBytes)}</td><td class="px-2 py-1 text-right font-mono">{formatPercent(s.inlineJsonLdBulleBytes, s.totalBytes)}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">Base64 图片</td><td class="px-2 py-1 text-right font-mono">{formatBytes(s.base64Bytes)}</td><td class="px-2 py-1 text-right font-mono">{formatPercent(s.base64Bytes, s.totalBytes)}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">主内容（main/article）</td><td class="px-2 py-1 text-right font-mono">{formatBytes(s.mainContentBytes)}</td><td class="px-2 py-1 text-right font-mono">{formatPercent(s.mainContentBytes, s.totalBytes)}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">模板外壳（导航/页脚等，启发式）</td><td class="px-2 py-1 text-right font-mono">{formatBytes(s.templateBytes)}</td><td class="px-2 py-1 text-right font-mono">{formatPercent(s.templateBytes, s.totalBytes)}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">Gzip（本地估算）</td><td class="px-2 py-1 text-right font-mono">{report.compression?.gzipBytes == null ? 'N/A' : formatBytes(report.compression.gzipBytes)}</td><td class="px-2 py-1 text-right font-mono">—</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">Brotli（本地估算）</td><td class="px-2 py-1 text-right font-mono">{report.compression?.brotliBytes == null ? 'N/A' : formatBytes(report.compression.brotliBytes)}</td><td class="px-2 py-1 text-right font-mono">—</td></tr>
+        </tbody>
+      </table>
+      <p class="mt-1 text-[11px] text-slate-400">{report.compression?.note ?? '压缩大小未计算（N/A）'}</p>
+      {
+        report.sizeAdvice.length > 0 && (
+          <ul class="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-700">
+            {report.sizeAdvice.map((advice) => (
+              <li>{advice}</li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+
+    <div>
+      <h4 class="text-sm font-semibold text-slate-800">内链分类（导航/页脚不计入质量评分）</h4>
+      <table class="mt-2 w-full text-left text-xs">
+        <tbody>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">导航链接</td><td class="px-2 py-1 text-right font-mono">{ls.nav}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">页脚链接</td><td class="px-2 py-1 text-right font-mono">{ls.footer}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">面包屑</td><td class="px-2 py-1 text-right font-mono">{ls.breadcrumb}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">正文链接（其他）</td><td class="px-2 py-1 text-right font-mono">{ls.body}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">产品 / 分类链接</td><td class="px-2 py-1 text-right font-mono">{ls.product}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">服务链接</td><td class="px-2 py-1 text-right font-mono">{ls.service}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">转化链接（RFQ/Contact）</td><td class="px-2 py-1 text-right font-mono">{ls.conversion}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">跨子域名链接</td><td class="px-2 py-1 text-right font-mono">{ls.crossSubdomain}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">其他</td><td class="px-2 py-1 text-right font-mono">{ls.other}</td></tr>
+          <tr class="border-t border-slate-100 bg-slate-50"><td class="px-2 py-1 font-medium text-slate-700">正文内链去重</td><td class="px-2 py-1 text-right font-mono">{ls.bodyUnique}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">同区块重复 / 跨区块重复 / 不同锚文本 / 模板重复</td><td class="px-2 py-1 text-right font-mono">{ls.sameBlockDuplicates} / {ls.crossBlockDuplicates} / {ls.differentAnchorSameHref} / {ls.templateRepeats}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">无效 href / 无有效可访问名称</td><td class="px-2 py-1 text-right font-mono">{ls.invalid} / {ls.genericAnchors}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">导航+页脚占比（参考）</td><td class="px-2 py-1 text-right font-mono">{(ls.navShare * 100).toFixed(0)}%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="mt-6 grid gap-6 lg:grid-cols-2">
+    <div>
+      <h4 class="text-sm font-semibold text-slate-800">Schema 实体关系</h4>
+      <table class="mt-2 w-full text-left text-xs">
+        <tbody>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">JSON-LD 块</td><td class="px-2 py-1 font-mono">{sc.blockCount}（合法 {sc.validBlockCount}）</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">@type</td><td class="break-all px-2 py-1 font-mono">{sc.types.join(', ') || '无'}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">Organization</td><td class="break-all px-2 py-1 font-mono">声明 {sc.organizationDeclarations} · 引用 {sc.organizationReferences} · 判定 {sc.organizationFinding}{sc.duplicateOrganizations ? ' · ⚠ 重复声明' : ''}<br />{sc.organizationIds.join(', ') || '无 @id'}{sc.organizationRelations.length > 0 ? ` · 关系：${sc.organizationRelations.slice(0, 2).join(' | ')}` : ''}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">断裂 @id 引用</td><td class="break-all px-2 py-1 font-mono">{sc.brokenRefs.join(', ') || '无'}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">实体引用不匹配</td><td class="break-all px-2 py-1 font-mono">{sc.missingLinks.join(', ') || '无'}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">重复节点 / 重复实体</td><td class="break-all px-2 py-1 font-mono">节点 {sc.jsonLdNodeCount} · 重复 @id {sc.duplicateNodeIds.length} · 重复实体 {sc.duplicateEntityKeys.length}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">Breadcrumb 末项</td><td class="break-all px-2 py-1 font-mono">{sc.breadcrumbLast ?? 'n/a'}（一致: {sc.breadcrumbMatchesUrl === null ? '未校验' : String(sc.breadcrumbMatchesUrl)}）</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">FAQPage ↔ 可见 FAQ（逐条）</td><td class="px-2 py-1 font-mono">{sc.faqSchemaCount} 问 / {sc.faqVisibleCount} 条 → {sc.faqParity} · 匹配 {sc.faqDetail.matched.length} · Schema 独有 {sc.faqDetail.schemaOnly.length} · 答案不一致 {sc.faqDetail.answerMismatch.length} · 重复 {sc.faqDetail.duplicates.length} · 页面多出未标记 {sc.faqDetail.visibleOnly.length}</td></tr>
+          {
+            sc.unconsumedTypes.length > 0 && (
+              <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">无内容支撑的类型</td><td class="px-2 py-1 font-mono">{sc.unconsumedTypes.join(', ')}</td></tr>
+            )
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div>
+      <h4 class="text-sm font-semibold text-slate-800">内容重复检测</h4>
+      <table class="mt-2 w-full text-left text-xs">
+        <tbody>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">唯一词占比（参考，不计分）</td><td class="px-2 py-1 text-right font-mono">{(report.dup.uniqueRatio * 100).toFixed(0)}%</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">检查句子 / 跳过术语句</td><td class="px-2 py-1 text-right font-mono">{report.dup.checkedSentences} / {report.dup.allowlistedTokens}</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">完全相同句子</td><td class="px-2 py-1 text-right font-mono">{report.dup.exactSentences.length} 组</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">高度相似段落</td><td class="px-2 py-1 text-right font-mono">{report.dup.similarPairs.length} 组</td></tr>
+          <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">模板化重复句</td><td class="px-2 py-1 text-right font-mono">{report.dup.boilerplate.length} 组</td></tr>
+        </tbody>
+      </table>
+      {
+        report.dup.exactSentences.length > 0 && (
+          <ul class="mt-2 list-disc space-y-1 pl-5 text-[11px] text-slate-500">
+            {report.dup.exactSentences.slice(0, 5).map((d) => (
+              <li>×{d.count} {d.text}</li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+  </div>
+  <div class="mt-6">
+    <h4 class="text-sm font-semibold text-slate-800">搜索意图诊断（规则 + 本地启发式，不调用模型）</h4>
+    <table class="mt-2 w-full text-left text-xs">
+      <tbody>
+        <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">页面类型</td><td class="px-2 py-1">{intent.pageTypeLabel} <span class="text-slate-400">— {intent.pageTypeEvidence.join('; ')}</span></td></tr>
+        <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">目标词意图</td><td class="px-2 py-1">{intent.intentLabel} <span class="text-slate-400">— {intent.intentEvidence.join('; ')}</span></td></tr>
+        <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">页面主题词</td><td class="px-2 py-1 font-mono">{intent.topicTerms.join(', ')}</td></tr>
+        <tr class="border-t border-slate-100"><td class="px-2 py-1 text-slate-600">能力项覆盖</td><td class="px-2 py-1 font-mono">明确陈述 {intent.covered}/{intent.mandatory} · 弱证据 {intent.weak} · 无证据 {intent.missing} · 无法确认 {intent.unknown}</td></tr>
+      </tbody>
+    </table>
+    <ul class="mt-2 space-y-1 text-xs">
+      {
+        intent.capabilities.map((cap) => (
+          <li class="rounded border border-slate-100 p-2">
+            <span
+              class:list={[
+                'mr-1 rounded px-1 py-0.5 text-[10px]',
+                cap.state === 'covered'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : cap.state === 'weak'
+                    ? 'bg-amber-100 text-amber-800'
+                    : cap.state === 'unknown'
+                      ? 'bg-slate-200 text-slate-700'
+                      : 'bg-rose-100 text-rose-800',
+              ]}
+            >
+              {cap.state === 'covered' ? '有证据' : cap.state === 'weak' ? '弱证据' : cap.state === 'unknown' ? '无法确认' : '无证据'}
+            </span>
+            <span class="font-medium text-slate-800">{cap.label}</span>
+            {cap.source !== undefined && (
+              <span class="ml-1 rounded bg-slate-100 px-1 py-0.5 text-[10px] text-slate-600">
+                {cap.source}
+                {cap.evidenceType === 'explicit' ? '·明确陈述' : cap.evidenceType === 'indirect' ? '·仅标题' : '·关键词命中'}
+                {cap.reused === true ? '·复用' : ''}
+              </span>
+            )}
+            {cap.evidence !== undefined && <span class="block text-[11px] text-slate-500">原文：{cap.evidence}</span>}
+            {cap.state !== 'covered' && <span class="block text-[11px] text-slate-500">建议：{cap.advice}</span>}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  {
+    report.densityBoard.length > 0 && (
+      <div class="mt-6">
+        <h4 class="text-sm font-semibold text-slate-800">全页关键词密度榜（1–5 词各前 15 · 仅参考）</h4>
+        <p class="mt-1 text-xs text-slate-500">密度榜只做诊断：0.5%–3% 不是排名要求，不参与评分与封顶。</p>
+        <div class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {sizes.map((size) => {
+            const rows = report.densityBoard.filter((row) => row.size === size);
+            return (
+              <div class="rounded-lg border border-slate-200">
+                <p class="border-b border-slate-100 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700">
+                  {size} 词
+                </p>
+                <table class="w-full text-left text-[11px]">
+                  <tbody>
+                    {rows.length === 0 && (
+                      <tr>
+                        <td class="px-2 py-2 text-slate-400">（无数据）</td>
+                      </tr>
+                    )}
+                    {rows.map((row) => (
+                      <tr class={row.isTarget ? 'bg-amber-50 font-semibold text-amber-900' : 'text-slate-700'}>
+                        <td class="break-all px-2 py-1">
+                          {row.isTarget && <span aria-hidden="true">★ </span>}
+                          {row.ngram}
+                        </td>
+                        <td class="px-2 py-1 text-right font-mono">{row.count}</td>
+                        <td class="px-2 py-1 text-right font-mono">{row.densityPct}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    )
+  }
+</section>
+</section>
