@@ -49,6 +49,10 @@ details[open]>summary{border-bottom:1px solid var(--line)}
 .item-title{font-weight:600}
 .item-body{font-size:13px;color:#334155}
 .err{border:1px solid #fecaca;background:#fef2f2;border-radius:10px;padding:12px 14px;color:#991b1b}
+.copy-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.btn-copy{padding:8px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#334155;font-weight:600;cursor:pointer}
+.btn-copy:hover{background:#f1f5f9}
+.md-fallback{width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:var(--mono);font-size:12px;line-height:1.5}
 `;
 
 export interface FormValues {
@@ -192,6 +196,7 @@ export function renderReportPage(input: ReportPageInput): string {
   const body = `<h1>On Page SEO 体检报告（V2）</h1>
 <p class="muted">${esc(input.finalUrl)} · 只审 HTML 源码、不执行 JS；结果只存在于本次响应，不落库。</p>
 <div class="panel score"><span>最终得分</span><b>${esc(r.finalScore)}</b><span class="muted">封顶前 ${esc(r.rawScore)} / 100</span></div>${caps}
+${copyHtml(buildMarkdown(r, input.values, input.keywords, input.finalUrl))}
 <h2>关键事实</h2>
 <dl class="grid2">${facts}</dl>
 ${issuesHtml(r)}
@@ -202,4 +207,100 @@ ${density}
 <h2>重新体检</h2>
 ${formHtml(input.values)}`;
   return shell('On Page SEO 体检报告 · ' + input.finalUrl, body);
+}
+
+/** 生成给 AI 的 Markdown（与 Node 版「一键复制 Markdown 给 AI」同口径，V2 报告结构） */
+export function buildMarkdown(report: AuditReport, values: FormValues, keywords: string[], finalUrl: string): string {
+  const r = report;
+  void values;
+  const L: string[] = [];
+  L.push('# On Page SEO 体检报告（V2.0）', '');
+  L.push(`- URL：${finalUrl}`);
+  L.push(`- 档位：${r.profile}`);
+  L.push(`- 目标关键词：${keywords.join(' / ')}`);
+  L.push(`- 评分版本：V${r.scoringVersion}`);
+  L.push('- 说明：只做 On Page 自查（必要条件，非充分条件）；只审 HTML 源码，不执行 JS；V2 分数与 V1 不可直接对比。', '');
+  L.push(`## ${finalUrl}`, '');
+  L.push(`- 总分（V${r.scoringVersion}，封顶后）：${r.finalScore}（封顶前 ${r.rawScore}）`);
+  L.push(`- 正文词数：${r.wordCount} · 主题聚焦度（参考）：${r.focusScore}%`);
+  L.push(`- 渲染风险：${r.renderingRisk === 'csr-risk' ? 'CSR 风险（只审源码）' : 'SSR'}`);
+  L.push(`- canonical：${r.meta.canonical ?? '未声明'} · noindex：${r.meta.noindex ? '是' : '否'} · hreflang：${r.meta.hreflang.join(', ') || '无'}`);
+  L.push(`- HTML 原始大小：${r.meta.htmlBytes} B（可见正文 ${r.sizes.textBytes} B）`);
+  for (const cap of r.caps) L.push(`- 封顶：[${cap.itemId}] 上限 ${cap.cap} — ${cap.basis}`);
+  if (r.caps.length > 0) L.push('');
+
+  L.push('### 模块得分（7 模块加权 = 100）', '', '| 模块 | 得分/满分 | 权重 | 达成率 |', '| --- | --- | --- | --- |');
+  for (const m of r.modules) {
+    L.push(`| ${m.title} | ${m.score}/${m.maxScore} | ${m.weight} | ${(m.ratio * 100).toFixed(1)}% |`);
+  }
+  L.push('');
+
+  const block = (title: string, items: AuditReport['issues']['mustFix']): void => {
+    L.push(`### ${title}（${items.length}）`, '');
+    for (const it of items) {
+      L.push(`- **[${it.impact}] ${it.title}** — ${it.result}`);
+      L.push(`  - 依据：${it.rationale}`);
+      if (it.evidence !== undefined && it.evidence !== '') L.push(`  - 证据：${it.evidence}`);
+      L.push(`  - 建议：${it.advice}`);
+    }
+    if (items.length === 0) L.push('- 无');
+    L.push('');
+  };
+  block('真实问题（必须修复 P0/P1）', r.issues.mustFix);
+  block('优化建议（P2/P3）', r.issues.optimize);
+  block('需人工确认', r.issues.review);
+
+  const pending = r.modules.flatMap((m) =>
+    m.items
+      .filter((it) => it.status === 'warning' || it.status === 'failed')
+      .map((it) => ({ module: m.title, item: it })),
+  );
+  L.push(`### 未通过 / 警告明细（${pending.length}）`, '');
+  if (pending.length === 0) L.push('- 无');
+  for (const row of pending) {
+    L.push(`- [${row.item.status === 'failed' ? '未通过' : '警告'}] ${row.item.title}（${row.module}）— ${row.item.result}`);
+  }
+  L.push('');
+
+  L.push('### 密度榜（参考指标，不进总分）', '');
+  if (r.densityBoard.length === 0) L.push('- 无');
+  for (const row of r.densityBoard.slice(0, 10)) {
+    L.push(`- ${row.ngram}：count ${row.count} · 密度 ${row.densityPct}%${row.isTarget ? '（目标词）' : ''}`);
+  }
+  return L.join('\n');
+}
+
+/** 报告页的「一键复制 Markdown 给 AI」区块（navigator.clipboard，失败降级 textarea） */
+export function copyHtml(markdown: string): string {
+  return `<div class="copy-bar">
+  <button type="button" id="copy-md" class="btn-copy">一键复制 Markdown 给 AI</button>
+  <span id="copy-status" class="muted"></span>
+</div>
+<textarea id="copy-fallback-text" class="md-fallback" rows="10" hidden>${esc(markdown)}</textarea>
+<script>
+(function () {
+  var btn = document.getElementById('copy-md');
+  var status = document.getElementById('copy-status');
+  var ta = document.getElementById('copy-fallback-text');
+  if (!btn || !ta) return;
+  function showAndSelect(msg) {
+    ta.hidden = false;
+    ta.focus();
+    ta.select();
+    if (status) status.textContent = msg;
+  }
+  btn.addEventListener('click', function () {
+    var md = ta.value;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(md).then(function () {
+        if (status) status.textContent = '已复制 Markdown（' + md.length + ' 字符）';
+      }, function () {
+        showAndSelect('自动复制失败，请手动复制下方文本（Ctrl+A → Ctrl+C）');
+      });
+    } else {
+      showAndSelect('当前环境不允许自动复制，请手动复制下方文本（Ctrl+A → Ctrl+C）');
+    }
+  });
+})();
+</script>`;
 }
