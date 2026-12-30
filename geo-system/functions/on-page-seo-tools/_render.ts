@@ -3,6 +3,7 @@
  * 浏览器端报告页：自包含 CSS，不依赖站点样式表，也不写入任何存储。
  */
 import type { AuditReport, CheckItem, ModuleReport } from '../../../on-page-seo-tools/seo-audit/lib/audit-engine.ts';
+import type { FanoutItem, FanoutResult } from './_fanout.ts';
 
 export const esc = (v: unknown): string =>
   String(v ?? '').replace(/[&<>"']/g, (c) => {
@@ -53,6 +54,10 @@ details[open]>summary{border-bottom:1px solid var(--line)}
 .btn-copy{padding:8px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#334155;font-weight:600;cursor:pointer}
 .btn-copy:hover{background:#f1f5f9}
 .md-fallback{width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:var(--mono);font-size:12px;line-height:1.5}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fan-sum{display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;margin-top:6px;font-size:13px;color:var(--muted)}
+.fan-sum b{font-family:var(--mono);color:var(--text)}
+.fan-cell{font-size:12px;color:var(--muted);line-height:1.5}
 `;
 
 export interface FormValues {
@@ -157,6 +162,7 @@ export interface ReportPageInput {
   values: FormValues;
   finalUrl: string;
   keywords: string[];
+  fanout: FanoutResult;
 }
 
 function kv(label: string, value: string): string {
@@ -196,10 +202,11 @@ export function renderReportPage(input: ReportPageInput): string {
   const body = `<h1>On Page SEO 体检报告（V2）</h1>
 <p class="muted">${esc(input.finalUrl)} · 只审 HTML 源码、不执行 JS；结果只存在于本次响应，不落库。</p>
 <div class="panel score"><span>最终得分</span><b>${esc(r.finalScore)}</b><span class="muted">封顶前 ${esc(r.rawScore)} / 100</span></div>${caps}
-${copyHtml(buildMarkdown(r, input.values, input.keywords, input.finalUrl))}
+${copyHtml(buildMarkdown(r, input.values, input.keywords, input.finalUrl, input.fanout))}
 <h2>关键事实</h2>
 <dl class="grid2">${facts}</dl>
 ${issuesHtml(r)}
+${fanoutHtml(input.fanout)}
 <h2>模块明细（点击展开）</h2>
 ${r.modules.map(moduleHtml).join('')}
 <h2>密度榜（参考指标，不进总分）</h2>
@@ -210,7 +217,13 @@ ${formHtml(input.values)}`;
 }
 
 /** 生成给 AI 的 Markdown（与 Node 版「一键复制 Markdown 给 AI」同口径，V2 报告结构） */
-export function buildMarkdown(report: AuditReport, values: FormValues, keywords: string[], finalUrl: string): string {
+export function buildMarkdown(
+  report: AuditReport,
+  values: FormValues,
+  keywords: string[],
+  finalUrl: string,
+  fanout: FanoutResult,
+): string {
   const r = report;
   void values;
   const L: string[] = [];
@@ -267,6 +280,8 @@ export function buildMarkdown(report: AuditReport, values: FormValues, keywords:
   for (const row of r.densityBoard.slice(0, 10)) {
     L.push(`- ${row.ngram}：count ${row.count} · 密度 ${row.densityPct}%${row.isTarget ? '（目标词）' : ''}`);
   }
+  L.push('');
+  L.push(...fanoutMarkdownLines(fanout));
   return L.join('\n');
 }
 
@@ -304,3 +319,95 @@ export function copyHtml(markdown: string): string {
 })();
 </script>`;
 }
+
+// ───────────────────────────── 查询扇出（Query Fan-Out）缺口诊断 ─────────────────────────────
+
+const FAN_STATUS_LABEL: Record<string, string> = { covered: '已覆盖', weak: '薄弱', missing: '缺失' };
+const FAN_STATUS_CLASS: Record<string, string> = { covered: 'ok', weak: 'warn', missing: 'bad' };
+const FAN_SEVERITY_CLASS: Record<string, string> = { high: 'bad', medium: 'warn', low: 'na' };
+
+function fanoutRow(item: FanoutItem): string {
+  return `<tr>
+  <td><span class="tag ${FAN_STATUS_CLASS[item.status] ?? 'na'}">${esc(FAN_STATUS_LABEL[item.status] ?? item.status)}</span></td>
+  <td class="fan-cell">${esc(item.dimensionLabel)}</td>
+  <td class="mono">${esc(item.query)}</td>
+  <td><span class="tag ${FAN_SEVERITY_CLASS[item.severity] ?? 'na'}">${esc(item.severity)}</span></td>
+  <td class="fan-cell">${esc(item.note)}</td>
+</tr>`;
+}
+
+export function fanoutHtml(fanout: FanoutResult): string {
+  const head = '<h2>查询扇出（Query Fan-Out）缺口诊断</h2>';
+  if (fanout.summary.total === 0 && fanout.suggest.length === 0) {
+    return `${head}<p class="muted">${esc(fanout.degradedNote || '未生成扇出子查询。')}</p>`;
+  }
+  const dims = fanout.dimensions
+    .map(
+      (d) =>
+        `<div class="kv"><dt>${esc(d.label)}</dt><dd>覆盖 ${d.covered}/${d.total} · 薄弱 ${d.weak} · 缺失 ${d.missing}</dd></div>`,
+    )
+    .join('');
+  const coveredCount = fanout.items.filter((item) => item.status === 'covered').length;
+  const gaps = fanout.items.filter((item) => item.status !== 'covered');
+  const gapTable = gaps.length === 0
+    ? '<p class="muted">未发现缺失或证据薄弱项。</p>'
+    : `<table><thead><tr><th>状态</th><th>维度</th><th>子查询</th><th>严重度</th><th>页面现有证据现状</th></tr></thead><tbody>${gaps
+        .map(fanoutRow)
+        .join('')}</tbody></table>`;
+  const suggestBlock = fanout.suggest.length === 0
+    ? `<p class="muted">${esc(fanout.degradedNote || '无联想词。')}</p>`
+    : `<div class="tags">${fanout.suggest
+        .map(
+          (item) =>
+            `<span class="tag ${FAN_STATUS_CLASS[item.status] ?? 'na'}" title="${esc(item.note)}">${esc(item.query)}</span>`,
+        )
+        .join('')}</div>`;
+  return `${head}
+<div class="panel">
+  <div class="fan-sum"><span>5 维矩阵 <b>${fanout.summary.total}</b> 条</span><span>已覆盖 <b>${fanout.summary.covered}</b></span><span>证据薄弱 <b>${fanout.summary.weak}</b></span><span>完全缺失 <b>${fanout.summary.missing}</b></span><span>参考诊断，不进评分</span></div>
+  <dl class="grid2" style="margin-top:10px">${dims}</dl>
+  <div class="item-title" style="margin-top:12px">Google 实时联想拓展词（单列，不计入 5 维统计）</div>
+  ${suggestBlock}
+</div>
+${gapTable}
+<p class="muted">缺口按「缺失 → 薄弱」+ 严重度排序；已覆盖 ${coveredCount} 项折叠省略。</p>`;
+}
+
+export function fanoutMarkdownLines(fanout: FanoutResult): string[] {
+  const L: string[] = [];
+  L.push('## 查询扇出（Query Fan-Out）缺口诊断', '');
+  L.push(`- 主关键词：${fanout.mainKeyword || '（未提供）'} · 档位：${fanout.profile}`);
+  L.push(
+    `- 5 维矩阵：总 ${fanout.summary.total} 条 · 已覆盖 ${fanout.summary.covered} · 证据薄弱 ${fanout.summary.weak} · 完全缺失 ${fanout.summary.missing}（参考诊断，不进评分）`,
+  );
+  L.push(`- 维度覆盖：${fanout.dimensions.map((d) => `${d.label} ${d.covered}/${d.total}`).join(' · ')}`, '');
+
+  const block = (title: string, items: readonly FanoutItem[]): void => {
+    L.push(`### ${title}（${items.length}）`, '');
+    for (const item of items) {
+      L.push(`- **[${item.dimensionLabel} | ${item.severity}] \`${item.query}\`**`);
+      L.push(`  - 页面现状：${item.note}`);
+      L.push(`  - 建议补全：${item.advice}`);
+    }
+    if (items.length === 0) L.push('- 无');
+    L.push('');
+  };
+
+  const matrix = fanout.items.filter((item) => !item.isSuggest);
+  block('完全缺失（5 维矩阵）', matrix.filter((item) => item.status === 'missing'));
+  block('证据薄弱（5 维矩阵）', matrix.filter((item) => item.status === 'weak'));
+
+  L.push('### Google 联想拓展词（单列，不计入 5 维统计）', '');
+  const suggestPending = fanout.suggest.filter((item) => item.status !== 'covered');
+  if (fanout.suggest.length === 0) {
+    L.push(`- ${fanout.degradedNote || '无'}`, '');
+  } else {
+    for (const item of suggestPending) {
+      L.push(`- [${item.dimensionLabel} | ${item.severity}] \`${item.query}\` — ${item.note}`);
+    }
+    if (suggestPending.length === 0) L.push('- 联想词均已覆盖');
+    L.push('');
+  }
+  return L;
+}
+

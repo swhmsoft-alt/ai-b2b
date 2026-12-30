@@ -7,9 +7,10 @@
  * 无持久化：不写 KV / D1 / cookie / localStorage；结果只存在于本次响应。
  * 引擎与规则全部来自 seo-audit 子项目（唯一真源），本文件不做任何评分判断。
  */
-import { auditPage } from '../../../on-page-seo-tools/seo-audit/lib/audit-engine.ts';
+import { auditPage, buildDoc } from '../../../on-page-seo-tools/seo-audit/lib/audit-engine.ts';
 import { DEFAULT_PROFILE, PROFILES, type Profile } from '../../../on-page-seo-tools/seo-audit/config/seo-rules.ts';
 import { fetchTargetPage } from './_fetch.ts';
+import { runFanout } from './_fanout.ts';
 import { renderErrorPage, renderReportPage, type FormValues } from './_render.ts';
 
 interface Env {
@@ -87,5 +88,24 @@ async function handleAudit(request: Request): Promise<Response> {
     transfer: null,
   });
 
-  return html(renderReportPage({ report, values, finalUrl: page.finalUrl, keywords }), 200);
+  // 查询扇出（Query Fan-Out）缺口诊断：纯规则 + Google 联想词，参考诊断不进评分
+  const doc = buildDoc(page.html, page.finalUrl);
+  const tableRows: string[] = [];
+  doc.$('table tr').each((_, el) => {
+    const rowText = doc.$(el).text().replace(/\s+/g, ' ').trim();
+    if (rowText !== '') tableRows.push(rowText);
+  });
+  const fanout = await runFanout({
+    page: {
+      title: doc.title,
+      headings: doc.headings.filter((heading) => heading.level <= 3),
+      tableText: tableRows.join('\n'),
+      bodyText: doc.text,
+      jsonLdTypes: report.schema.types ?? [],
+    },
+    keywords,
+    profile,
+  });
+
+  return html(renderReportPage({ report, values, finalUrl: page.finalUrl, keywords, fanout }), 200);
 }
