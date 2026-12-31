@@ -50,6 +50,8 @@ const PROFILES = [
       <li>V2 评分：7 模块加权 100 分；密度榜 / 唯一词占比 / HTML 绝对体积等为参考指标，不进总分。</li>
       <li>只有 P0 级严重问题（noindex / canonical 指向他页 / JSON-LD 无法解析）才能封顶总分。</li>
       <li>抓取上限：10s 超时、2MB 体积、最多 5 跳重定向；读取失败只返回错误，不生成半份报告。</li>
+      <li>查询扇出为参考诊断，不进评分：按 seed 动态生成用户需求分支与查询，逐条拆解信息需求，并在页面证据索引（块级 Block ID）上核对，输出 Covered / Partial / Missing / Other URL 与可回溯的修复建议。Covered 指核心信息需求已充分满足：子项 ≥ 3 时允许最多 1 项次要细节待补充，但不得存在 Missing 或 Uncertain 项。</li>
+      <li>扇出结论来自服务端模型调用（密钥仅存服务端环境变量）；未配置或调用失败时报告会明确标注「AI 未执行」，不会用规则猜测冒充结论。Google 实时联想单列展示，不计入 AI 扇出统计。</li>
     </ul>
   </section>
 </Dashboard>

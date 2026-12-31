@@ -75,3 +75,40 @@ git push origin main
 ```
 
 但推送**不会**更新 `geo-system.pages.dev`；改完代码要上线，仍需回到第 1 步。
+
+## 6. Query Fan-Out 的模型环境变量（Pages Secret）
+
+`/on-page-seo-tools/` 的动态查询扇出在 **Pages Function**（`functions/on-page-seo-tools/`）里执行，
+模型密钥**只从服务端环境变量读取**，不会下发到浏览器，也不出现在构建产物里。
+
+| 变量 | 必填 | 默认 | 说明 |
+|---|---|---|---|
+| `AI_API_KEY` | 是 | — | 模型服务密钥；未设置时页面明确标注「AI 语义扇出未执行」，不生成任何伪造结论 |
+| `AI_BASE_URL` | 否 | `https://api.openai.com/v1` | OpenAI 兼容端点根地址（请求路径固定为 `/chat/completions`） |
+| `AI_MODEL` | 否 | `gpt-4o-mini` | 模型 ID |
+| `AI_TIMEOUT_MS` | 否 | `25000` | 单次调用超时（3s–120s） |
+| `AI_MAX_OUTPUT_TOKENS` | 否 | `3000` | 单次输出上限（请求侧还会被各阶段上限再夹一次） |
+| `AI_REASONING_EFFORT` | 否 | 空 | 推理型模型可设 `low`/`medium`/`high`；不设则不下发该参数 |
+| `AI_FANOUT_BUDGET_MS` | 否 | `90000` | 单次体检内扇出总时长预算（10s–240s），耗尽即熔断并标注未完成 |
+
+设置方式（Direct Upload 项目用 Pages secret，**不要**写进仓库或 `wrangler.toml`）：
+
+```powershell
+cd C:\Users\User\Desktop\Myproject\ai-b2b\geo-system
+..\node_modules\.bin\wrangler.cmd pages secret put AI_API_KEY --project-name=geo-system
+..\node_modules\.bin\wrangler.cmd pages secret put AI_BASE_URL --project-name=geo-system
+..\node_modules\.bin\wrangler.cmd pages secret put AI_MODEL --project-name=geo-system
+..\node_modules\.bin\wrangler.cmd pages secret put AI_REASONING_EFFORT --project-name=geo-system
+```
+
+核验：部署后打开 `https://geo-system.pages.dev/on-page-seo-tools/`，
+提交表单后报告页的「查询扇出」区块应显示 `模型：<model> @ <host>` 与 `有效查询 N 条`；
+若显示「未配置（AI 未执行）」，说明 secret 未生效（secret 改动需重新部署或等生效）。
+
+本地自测（不进构建、不落库）：
+
+```powershell
+cd C:\Users\User\Desktop\Myproject\ai-b2b\geo-system
+node scripts/fanout-selftest.ts --live   # 真实模型；结果写入 scripts/fanout-selftest-result.json
+```
+

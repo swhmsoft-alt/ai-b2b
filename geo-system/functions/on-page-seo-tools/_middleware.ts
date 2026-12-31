@@ -7,7 +7,7 @@
  * 无持久化：不写 KV / D1 / cookie / localStorage；结果只存在于本次响应。
  * 引擎与规则全部来自 seo-audit 子项目（唯一真源），本文件不做任何评分判断。
  */
-import { auditPage, buildDoc } from '../../../on-page-seo-tools/seo-audit/lib/audit-engine.ts';
+import { auditPage } from '../../../on-page-seo-tools/seo-audit/lib/audit-engine.ts';
 import { DEFAULT_PROFILE, PROFILES, type Profile } from '../../../on-page-seo-tools/seo-audit/config/seo-rules.ts';
 import { fetchTargetPage } from './_fetch.ts';
 import { runFanout } from './_fanout.ts';
@@ -15,6 +15,12 @@ import { renderErrorPage, renderReportPage, type FormValues } from './_render.ts
 
 interface Env {
   ASSETS?: { fetch: (input: Request | string, init?: RequestInit) => Promise<Response> };
+  /** 模型服务端配置（Cloudflare Pages 环境变量 / secret），绝不下发到浏览器 */
+  AI_API_KEY?: string;
+  AI_BASE_URL?: string;
+  AI_MODEL?: string;
+  AI_TIMEOUT_MS?: string;
+  AI_MAX_OUTPUT_TOKENS?: string;
 }
 interface PagesContext {
   request: Request;
@@ -33,14 +39,14 @@ const emptyValues = (): FormValues => ({ site: '', path: '', profile: DEFAULT_PR
 export async function onRequest(context: PagesContext): Promise<Response> {
   if (context.request.method !== 'POST') return context.next();
   try {
-    return await handleAudit(context.request);
+    return await handleAudit(context.request, context.env);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return html(renderErrorPage('INTERNAL_ERROR', `服务端异常：${message}`, emptyValues()), 500);
   }
 }
 
-async function handleAudit(request: Request): Promise<Response> {
+async function handleAudit(request: Request, env: Env): Promise<Response> {
   let form: FormData;
   try {
     form = await request.formData();
@@ -88,23 +94,14 @@ async function handleAudit(request: Request): Promise<Response> {
     transfer: null,
   });
 
-  // 查询扇出（Query Fan-Out）缺口诊断：纯规则 + Google 联想词，参考诊断不进评分
-  const doc = buildDoc(page.html, page.finalUrl);
-  const tableRows: string[] = [];
-  doc.$('table tr').each((_, el) => {
-    const rowText = doc.$(el).text().replace(/\s+/g, ' ').trim();
-    if (rowText !== '') tableRows.push(rowText);
-  });
+  // 动态 Query Fan-Out → 需求识别 → 信息需求拆解 → 证据映射 → 缺口诊断
+  // 参考诊断不进评分；模型密钥只从服务端 env 读取，未配置时 fanout 返回 unavailable（不伪造结论）
   const fanout = await runFanout({
-    page: {
-      title: doc.title,
-      headings: doc.headings.filter((heading) => heading.level <= 3),
-      tableText: tableRows.join('\n'),
-      bodyText: doc.text,
-      jsonLdTypes: report.schema.types ?? [],
-    },
+    html: page.html,
+    finalUrl: page.finalUrl,
     keywords,
     profile,
+    env,
   });
 
   return html(renderReportPage({ report, values, finalUrl: page.finalUrl, keywords, fanout }), 200);

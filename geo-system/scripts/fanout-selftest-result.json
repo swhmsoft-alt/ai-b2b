@@ -1,0 +1,3539 @@
+{
+  "mode": "live",
+  "configured": true,
+  "evidence": {
+    "rich": {
+      "total": 18,
+      "byType": {
+        "title": 1,
+        "h1": 1,
+        "h2": 5,
+        "h3": 0,
+        "paragraph": 5,
+        "list": 1,
+        "table": 2,
+        "faq": 3
+      }
+    },
+    "thin": {
+      "total": 5,
+      "byType": {
+        "title": 1,
+        "h1": 1,
+        "h2": 1,
+        "h3": 0,
+        "paragraph": 2,
+        "list": 0,
+        "table": 0,
+        "faq": 0
+      }
+    },
+    "richBlockSample": [
+      {
+        "id": "blk-001",
+        "type": "title",
+        "headingPath": [],
+        "text": "Titanium CNC Machining Services | Precision Titanium Machining Supplier",
+        "truncated": false,
+        "locator": {
+          "cssPath": "head > title:nth-of-type(1)",
+          "tag": "title",
+          "index": 0,
+          "textStart": -1,
+          "textEnd": -1
+        }
+      },
+      {
+        "id": "blk-002",
+        "type": "h1",
+        "headingPath": [
+          "Titanium CNC Machining Services"
+        ],
+        "text": "Titanium CNC Machining Services",
+        "truncated": false,
+        "locator": {
+          "cssPath": "main > h1:nth-of-type(1)",
+          "tag": "h1",
+          "index": 0,
+          "textStart": 0,
+          "textEnd": 31
+        }
+      },
+      {
+        "id": "blk-003",
+        "type": "paragraph",
+        "headingPath": [
+          "Titanium CNC Machining Services"
+        ],
+        "text": "Titanium CNC machining services for aerospace, medical and industrial OEM buyers. Our shop machines titanium alloys on 5-axis CNC centres and delivers machined parts worldwide. Send us your drawing and we will review the part geometry and schedule production.",
+        "truncated": false,
+        "locator": {
+          "cssPath": "main > p:nth-of-type(1)",
+          "tag": "p",
+          "index": 0,
+          "textStart": 32,
+          "textEnd": 291
+        }
+      },
+      {
+        "id": "blk-004",
+        "type": "h2",
+        "headingPath": [
+          "Titanium CNC Machining Services",
+          "Machining capabilities and tolerances"
+        ],
+        "text": "Machining capabilities and tolerances",
+        "truncated": false,
+        "locator": {
+          "cssPath": "main > h2:nth-of-type(1)",
+          "tag": "h2",
+          "index": 0,
+          "textStart": 292,
+          "textEnd": 329
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "A",
+      "seed": "Titanium CNC Machining Services",
+      "ms": 250250,
+      "status": "partial",
+      "statusNote": "部分查询的证据映射/缺口诊断未完成或存在 Uncertain（见阶段日志与各查询标注）；未完成部分未给出覆盖结论。",
+      "stats": {
+        "candidates": 30,
+        "valid": 22,
+        "covered": 0,
+        "partial": 21,
+        "missing": 1,
+        "otherUrl": 2,
+        "na": 0,
+        "uncertain": 10,
+        "excluded": 0,
+        "merged": 0,
+        "needsVerification": 6,
+        "gaps": 39
+      },
+      "branchCount": 6,
+      "branchCounts": [
+        {
+          "label": "Titanium Grades and Material Sourcing",
+          "count": 5
+        },
+        {
+          "label": "Machining Capability and Dimensional Requirements",
+          "count": 7
+        },
+        {
+          "label": "Quality Documentation and Inspection",
+          "count": 6
+        },
+        {
+          "label": "Quotation and Engineering Review",
+          "count": 5
+        },
+        {
+          "label": "Scheduling, Packaging, and Delivery",
+          "count": 4
+        },
+        {
+          "label": "Industry Experience and Application Fit",
+          "count": 3
+        }
+      ],
+      "queries": [
+        {
+          "id": "q12",
+          "query": "Can the polished Ra 0.4 um surface finish be achieved on curved titanium surfaces and threads?",
+          "branch": "Machining Capability and Dimensional Requirements",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "missing",
+          "uncertain": false,
+          "evidence": [
+            "blk-006"
+          ],
+          "summary": "页面只给出通用的Ra 0.8 µm加工态和Ra 0.4 µm抛光态能力，没有说明复杂曲面、螺纹、区域可达性及检测验收方面的适用性。",
+          "requirements": [
+            {
+              "label": "复杂曲面抛光可行性",
+              "status": "missing",
+              "blocks": [
+                "blk-006"
+              ]
+            },
+            {
+              "label": "螺纹抛光限制",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "区域可达性限制",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "检测与验收标准",
+              "status": "missing",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q1",
+          "query": "Which titanium grades can this CNC machining supplier machine from stock?",
+          "branch": "Titanium Grades and Material Sourcing",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-008",
+            "blk-009"
+          ],
+          "summary": "页面列出了可加工钛材牌号及板料、棒料形式，但仅说明Grade 7和Grade 9需询价，未清楚确认哪些牌号常备库存，也未提供各牌号的完整材料特性。",
+          "requirements": [
+            {
+              "label": "常备钛材牌号",
+              "status": "partial",
+              "blocks": [
+                "blk-008"
+              ]
+            },
+            {
+              "label": "库存供应状态",
+              "status": "partial",
+              "blocks": [
+                "blk-008",
+                "blk-009"
+              ]
+            },
+            {
+              "label": "牌号对应材料特性",
+              "status": "partial",
+              "blocks": [
+                "blk-008"
+              ]
+            },
+            {
+              "label": "材料形式",
+              "status": "covered",
+              "blocks": [
+                "blk-009"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q2",
+          "query": "Do you accept customer-supplied titanium bar and plate, and what documentation is required with it?",
+          "branch": "Titanium Grades and Material Sourcing",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-009"
+          ],
+          "summary": "页面说明常规交付包含材料证书并记录热号，但没有说明是否接受客户供料、客户来料的验收条件、随料文件要求或客户材料标识规则。",
+          "requirements": [
+            {
+              "label": "客户供料接受范围",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "材料验收条件",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "随料文件清单",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "追溯标识要求",
+              "status": "partial",
+              "blocks": [
+                "blk-009"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q3",
+          "query": "Where do you source Grade 5 Ti-6Al-4V billet, bar, and plate for CNC machining?",
+          "branch": "Titanium Grades and Material Sourcing",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-008",
+            "blk-009",
+            "blk-011"
+          ],
+          "summary": "页面确认加工Grade 5 Ti-6Al-4V，并使用经钢厂认证的板材和棒材；但未披露具体采购渠道或供应商资质、Grade 5完整规格、坯料供货能力及采购交期保障。",
+          "requirements": [
+            {
+              "label": "Grade 5材料规格",
+              "status": "partial",
+              "blocks": [
+                "blk-008",
+                "blk-009",
+                "blk-011"
+              ]
+            },
+            {
+              "label": "采购来源渠道",
+              "status": "partial",
+              "blocks": [
+                "blk-009"
+              ]
+            },
+            {
+              "label": "供应商资质",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "不同形态供货能力",
+              "status": "partial",
+              "blocks": [
+                "blk-009"
+              ]
+            },
+            {
+              "label": "采购与交期保障",
+              "status": "missing",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q4",
+          "query": "Can material certificates be linked to the heat number of each machined part?",
+          "branch": "Titanium Grades and Material Sourcing",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-009",
+            "blk-011",
+            "blk-017"
+          ],
+          "summary": "页面说明每批交付附带材料证书并在检验表记录热号，但没有明确证明证书与每个加工件的一一关联，也未说明记录保存期限、完整交付范围和证书核验流程。",
+          "requirements": [
+            {
+              "label": "证书与热号关联方式",
+              "status": "partial",
+              "blocks": [
+                "blk-009",
+                "blk-011",
+                "blk-017"
+              ]
+            },
+            {
+              "label": "追溯记录范围",
+              "status": "partial",
+              "blocks": [
+                "blk-009"
+              ]
+            },
+            {
+              "label": "记录保存与交付",
+              "status": "partial",
+              "blocks": [
+                "blk-009",
+                "blk-017"
+              ]
+            },
+            {
+              "label": "证书核验流程",
+              "status": "missing",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q5",
+          "query": "Can Grade 7 and Grade 9 titanium be ordered in the exact stock form required by our drawing?",
+          "branch": "Titanium Grades and Material Sourcing",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-008",
+            "blk-016",
+            "blk-009",
+            "blk-014",
+            "blk-018"
+          ],
+          "summary": "页面确认可加工 Grade 7 和 Grade 9，并说明可从板材和棒材下料；但没有说明能否按图纸提供特定牌号与精确坯料尺寸，也未说明最低起订量、交期及特殊采购影响。",
+          "requirements": [
+            {
+              "label": "特殊牌号可供性",
+              "status": "covered",
+              "blocks": [
+                "blk-008",
+                "blk-016"
+              ]
+            },
+            {
+              "label": "可订购材料形态",
+              "status": "partial",
+              "blocks": [
+                "blk-009"
+              ]
+            },
+            {
+              "label": "图纸尺寸匹配能力",
+              "status": "partial",
+              "blocks": [
+                "blk-009",
+                "blk-014",
+                "blk-018"
+              ]
+            },
+            {
+              "label": "最低起订量与采购条件",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "交期与特殊采购影响",
+              "status": "missing",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q6",
+          "query": "What titanium part sizes can your CNC machining shop handle?",
+          "branch": "Machining Capability and Dimensional Requirements",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-006",
+            "blk-018",
+            "blk-005",
+            "blk-014"
+          ],
+          "summary": "页面明确给出最大工件尺寸 800 mm × 500 mm × 400 mm，并说明加工设备及工程审核流程；未提供大型零件的具体工艺方案。",
+          "requirements": [
+            {
+              "label": "最大工件长度",
+              "status": "covered",
+              "blocks": [
+                "blk-006",
+                "blk-018"
+              ]
+            },
+            {
+              "label": "最大工件宽度",
+              "status": "covered",
+              "blocks": [
+                "blk-006",
+                "blk-018"
+              ]
+            },
+            {
+              "label": "最大工件高度",
+              "status": "covered",
+              "blocks": [
+                "blk-006",
+                "blk-018"
+              ]
+            },
+            {
+              "label": "设备尺寸覆盖范围",
+              "status": "covered",
+              "blocks": [
+                "blk-005",
+                "blk-006",
+                "blk-018"
+              ]
+            },
+            {
+              "label": "大型零件工艺方案",
+              "status": "partial",
+              "blocks": [
+                "blk-014"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q7",
+          "query": "What is the maximum titanium workpiece diameter your CNC turning equipment can machine?",
+          "branch": "Machining Capability and Dimensional Requirements",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-006",
+            "blk-005"
+          ],
+          "summary": "页面明确给出最大车削直径 320 mm，也提供一般最大工件尺寸，但未给出车床最大加工长度，因此无法完整说明车削设备与工件的长度范围。",
+          "requirements": [
+            {
+              "label": "最大可加工直径",
+              "status": "covered",
+              "blocks": [
+                "blk-006"
+              ]
+            },
+            {
+              "label": "最大加工长度",
+              "status": "partial",
+              "blocks": [
+                "blk-006"
+              ]
+            },
+            {
+              "label": "设备与工件范围",
+              "status": "partial",
+              "blocks": [
+                "blk-005",
+                "blk-006"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q8",
+          "query": "Can your shop hold plus or minus 0.02 mm on critical titanium part features?",
+          "branch": "Machining Capability and Dimensional Requirements",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-005",
+            "blk-006",
+            "blk-011"
+          ],
+          "summary": "页面明确承诺在图纸要求时关键特征可保持 ±0.02 mm，且 CMM 尺寸结果与 AS9102 格式首件检验可支持验收；但未完整说明关键特征的适用条件、限制或完整公差标准。",
+          "requirements": [
+            {
+              "label": "可实现公差等级",
+              "status": "covered",
+              "blocks": [
+                "blk-005",
+                "blk-006"
+              ]
+            },
+            {
+              "label": "适用公差标准",
+              "status": "partial",
+              "blocks": [
+                "blk-005",
+                "blk-006"
+              ]
+            },
+            {
+              "label": "关键特征限制",
+              "status": "partial",
+              "blocks": [
+                "blk-005"
+              ]
+            },
+            {
+              "label": "验收与检验方式",
+              "status": "covered",
+              "blocks": [
+                "blk-011"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q9",
+          "query": "How do titanium thin-wall parts affect achievable CNC machining tolerances?",
+          "branch": "Machining Capability and Dimensional Requirements",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-005",
+            "blk-006"
+          ],
+          "summary": "页面仅给出钛材加工设备及通用公差能力，未涉及薄壁变形、残余应力、装夹支撑或薄壁件的公差边界。",
+          "requirements": [
+            {
+              "label": "薄壁变形机理",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "残余应力影响",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "装夹与支撑方案",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "薄壁公差边界",
+              "status": "partial",
+              "blocks": [
+                "blk-005",
+                "blk-006"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q10",
+          "query": "Which titanium components require 4-axis or 5-axis CNC machining rather than standard 3-axis milling?",
+          "branch": "Machining Capability and Dimensional Requirements",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-003",
+            "blk-005",
+            "blk-018",
+            "blk-014"
+          ],
+          "summary": "页面确认具备3轴、4轴和5轴加工能力，并提及会审查零件几何，但未说明各轴数适用场景、3轴能力边界、5轴联动优势或完整可制造性评估因素。",
+          "requirements": [
+            {
+              "label": "多轴加工适用场景",
+              "status": "partial",
+              "blocks": [
+                "blk-003",
+                "blk-005"
+              ]
+            },
+            {
+              "label": "3轴能力边界",
+              "status": "missing",
+              "blocks": [
+                "blk-005"
+              ]
+            },
+            {
+              "label": "5轴联动优势",
+              "status": "partial",
+              "blocks": [
+                "blk-003",
+                "blk-005",
+                "blk-018"
+              ]
+            },
+            {
+              "label": "可制造性评估因素",
+              "status": "partial",
+              "blocks": [
+                "blk-003",
+                "blk-014"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q11",
+          "query": "What surface roughness can you achieve on machined titanium, both as machined and polished?",
+          "branch": "Machining Capability and Dimensional Requirements",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-006"
+          ],
+          "summary": "页面明确给出加工态Ra 0.8 µm、抛光态Ra 0.4 µm，但未说明具体抛光工艺及达到这些表面状态时的限制条件。",
+          "requirements": [
+            {
+              "label": "加工态粗糙度范围",
+              "status": "covered",
+              "blocks": [
+                "blk-006"
+              ]
+            },
+            {
+              "label": "抛光态粗糙度范围",
+              "status": "covered",
+              "blocks": [
+                "blk-006"
+              ]
+            },
+            {
+              "label": "抛光工艺选项",
+              "status": "partial",
+              "blocks": [
+                "blk-006"
+              ]
+            },
+            {
+              "label": "表面质量限制",
+              "status": "missing",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q19",
+          "query": "What information do you need to quote a titanium CNC machined part?",
+          "branch": "Quotation and Engineering Review",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": true,
+          "evidence": [],
+          "summary": "诊断未完成。",
+          "requirements": [
+            {
+              "label": "图纸与模型格式",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "钛合金牌号",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "加工数量",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "公差与表面处理",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "检验要求",
+              "status": "uncertain",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q20",
+          "query": "Can I submit a 3D STEP file without a dimensioned drawing for an initial titanium machining quote?",
+          "branch": "Quotation and Engineering Review",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": true,
+          "evidence": [],
+          "summary": "诊断未完成。",
+          "requirements": [
+            {
+              "label": "STEP文件接受政策",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "缺失尺寸与公差信息",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "必须补充的制造参数",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "初步报价边界",
+              "status": "uncertain",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q21",
+          "query": "How does your engineering team review titanium drawings for manufacturability before quoting?",
+          "branch": "Quotation and Engineering Review",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": true,
+          "evidence": [],
+          "summary": "诊断未完成。",
+          "requirements": [
+            {
+              "label": "图纸可制造性审查",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "公差与刀具可达性",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "装夹与加工策略",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "钛材与坯料选择",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "报价可行性反馈",
+              "status": "uncertain",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q22",
+          "query": "How does titanium part quantity affect CNC machining price and lead time?",
+          "branch": "Quotation and Engineering Review",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": true,
+          "evidence": [],
+          "summary": "诊断未完成。",
+          "requirements": [
+            {
+              "label": "数量档位划分",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "材料采购方式",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "程序与装夹摊销",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "检验成本变化",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "产能与交期关系",
+              "status": "uncertain",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q23",
+          "query": "Are tooling, setup, polishing, and inspection charges included in a titanium machining quote?",
+          "branch": "Quotation and Engineering Review",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": true,
+          "evidence": [],
+          "summary": "诊断未完成。",
+          "requirements": [
+            {
+              "label": "基础报价包含项",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "工装与装夹费用",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "表面处理与抛光费用",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "检验与认证费用",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "附加费确认方式",
+              "status": "uncertain",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q24",
+          "query": "What is the typical lead time from titanium drawing approval to shipment?",
+          "branch": "Scheduling, Packaging, and Delivery",
+          "source": "page-reverse",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": true,
+          "evidence": [],
+          "summary": "诊断未完成。",
+          "requirements": [
+            {
+              "label": "标准生产交期",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "发货时间",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "复杂度影响",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "材料采购影响",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "数量与检验影响",
+              "status": "uncertain",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q25",
+          "query": "Do you offer expedited titanium machining and prototype delivery?",
+          "branch": "Scheduling, Packaging, and Delivery",
+          "source": "page-reverse",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": true,
+          "evidence": [],
+          "summary": "诊断未完成。",
+          "requirements": [
+            {
+              "label": "Expedited machining availability",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Prototype delivery timing",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Expedite constraints",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Order-start requirements",
+              "status": "uncertain",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q28",
+          "query": "Can you show titanium machining examples for aerospace structural and engine components?",
+          "branch": "Industry Experience and Application Fit",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": true,
+          "evidence": [],
+          "summary": "诊断未完成。",
+          "requirements": [
+            {
+              "label": "Aerospace component examples",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Material and alloy grades",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Geometry and tolerance capability",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Quality and traceability evidence",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Relevant production scale",
+              "status": "uncertain",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q29",
+          "query": "Do you machine titanium medical implant components that require biocompatible finishes?",
+          "branch": "Industry Experience and Application Fit",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": true,
+          "evidence": [],
+          "summary": "诊断未完成。",
+          "requirements": [
+            {
+              "label": "Medical titanium machining capability",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Biocompatible finish process",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Cleanliness handling",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Material traceability",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Quality documentation",
+              "status": "uncertain",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q30",
+          "query": "Can you prototype titanium components for an industrial OEM before moving to production?",
+          "branch": "Industry Experience and Application Fit",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": true,
+          "evidence": [],
+          "summary": "诊断未完成。",
+          "requirements": [
+            {
+              "label": "Prototype development support",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Design and drawing inputs",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Material selection and sourcing",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Production transition process",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Scale and continuity",
+              "status": "uncertain",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q13",
+          "query": "Can you provide an ISO 9001:2015 certificate for your titanium machining facility?",
+          "branch": "Quality Documentation and Inspection",
+          "source": "ai-semantic",
+          "screen": "needs-verification",
+          "screenReason": "模型未返回该查询的筛选结论",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": []
+        },
+        {
+          "id": "q14",
+          "query": "Do you provide AS9102 first article inspection reports for titanium aerospace parts?",
+          "branch": "Quality Documentation and Inspection",
+          "source": "ai-semantic",
+          "screen": "needs-verification",
+          "screenReason": "模型未返回该查询的筛选结论",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": []
+        },
+        {
+          "id": "q15",
+          "query": "Does your ISO 9001 certification also include AS9100 aerospace certification?",
+          "branch": "Quality Documentation and Inspection",
+          "source": "ai-semantic",
+          "screen": "needs-verification",
+          "screenReason": "模型未返回该查询的筛选结论",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": []
+        },
+        {
+          "id": "q16",
+          "query": "Which CMM equipment and measurement methods are used to inspect titanium machined parts?",
+          "branch": "Quality Documentation and Inspection",
+          "source": "ai-semantic",
+          "screen": "needs-verification",
+          "screenReason": "模型未返回该查询的筛选结论",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": []
+        },
+        {
+          "id": "q17",
+          "query": "Can you provide ASTM B348 and EN 10204 3.1 certificates with every titanium shipment?",
+          "branch": "Quality Documentation and Inspection",
+          "source": "ai-semantic",
+          "screen": "needs-verification",
+          "screenReason": "模型未返回该查询的筛选结论",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": []
+        },
+        {
+          "id": "q18",
+          "query": "How do you verify the required surface finish on titanium parts during incoming inspection?",
+          "branch": "Quality Documentation and Inspection",
+          "source": "ai-semantic",
+          "screen": "needs-verification",
+          "screenReason": "模型未返回该查询的筛选结论",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": []
+        },
+        {
+          "id": "q26",
+          "query": "How are machined titanium parts packaged for international shipment?",
+          "branch": "Scheduling, Packaging, and Delivery",
+          "source": "page-reverse",
+          "screen": "other-url",
+          "screenReason": "International packaging and corrosion-protection procedures are detailed logistics content better placed on a dedicated packaging, fulfillment, or shipping page.",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": [
+            {
+              "label": "Protective packaging method",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Corrosion protection",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Packaging by part type",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Labeling and traceability",
+              "status": "uncertain",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q27",
+          "query": "Which international shipping terms and couriers do you use for titanium orders?",
+          "branch": "Scheduling, Packaging, and Delivery",
+          "source": "page-reverse",
+          "screen": "other-url",
+          "screenReason": "Incoterms, courier choices, customs-document support, and delivery responsibility are shipping-policy details better served by a dedicated logistics or international-shipping page.",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": [
+            {
+              "label": "Available Incoterms",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Courier and freight options",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Customs-document support",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Delivery responsibility",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "Shipment tracking",
+              "status": "uncertain",
+              "blocks": []
+            }
+          ]
+        }
+      ],
+      "excluded": [],
+      "priorityGaps": [
+        {
+          "id": "q12-gap1",
+          "queryId": "q12",
+          "query": "Can the polished Ra 0.4 um surface finish be achieved on curved titanium surfaces and threads?",
+          "requirementLabel": "复杂曲面抛光可行性",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-006"
+            ],
+            "quote": "Surface finish / Ra 0.8 um as machined, Ra 0.4 um after polishing"
+          },
+          "suggestion": {
+            "content": "明确Ra 0.4 µm在钛制复杂曲面上的可实现范围，并区分适合接触式抛光、可通过轨迹化精加工实现或必须按图纸评审的曲面。",
+            "placement": "在“Machining capabilities and tolerances”下新增“P曲面与局部特征抛光能力”小节。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 44
+        },
+        {
+          "id": "q12-gap2",
+          "queryId": "q12",
+          "query": "Can the polished Ra 0.4 um surface finish be achieved on curved titanium surfaces and threads?",
+          "requirementLabel": "螺纹抛光限制",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "说明内外螺纹可采用的抛光或精加工方式，以及牙型底部、牙顶、螺纹收尾区和盲孔区域对Ra 0.4 µm达成的限制。",
+            "placement": "置于新增的“Curved surfaces and threads”小节内。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 44
+        },
+        {
+          "id": "q12-gap3",
+          "queryId": "q12",
+          "query": "Can the polished Ra 0.4 um surface finish be achieved on curved titanium surfaces and threads?",
+          "requirementLabel": "区域可达性限制",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "列出抛光工具难以进入或容易产生残留的区域，包括深腔、内角、狭窄通道、复杂双曲面和被其他特征遮挡的区域，并说明逐区域评审流程。",
+            "placement": "置于新增的“Curved surfaces and threads”小节内。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 44
+        },
+        {
+          "id": "q12-gap4",
+          "queryId": "q12",
+          "query": "Can the polished Ra 0.4 um surface finish be achieved on curved titanium surfaces and threads?",
+          "requirementLabel": "检测与验收标准",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "补充Ra值的检测与验收规则，包括采用的表面粗糙度标准、测量仪器、比较样块或触针法、采样方向与位置，以及按图标注和关键区域的验收方式。",
+            "placement": "在“Quality control and certifications”下新增“Surface roughness inspection”小节。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 44
+        },
+        {
+          "id": "q1-gap3",
+          "queryId": "q1",
+          "query": "Which titanium grades can this CNC machining supplier machine from stock?",
+          "requirementLabel": "牌号对应材料特性",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-008"
+            ],
+            "quote": "Grade 5 (Ti-6Al-4V) titanium alloy | Grade 2 commercially pure titanium"
+          },
+          "suggestion": {
+            "content": "补充各牌号的准确材料说明，包括合金/纯度、主要强度或耐温特性、典型应用及选材注意事项，避免仅以牌号代替特性描述。",
+            "placement": "“Titanium materials we machine”板块中建立牌号与材料特性对应表",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q2-gap1",
+          "queryId": "q2",
+          "query": "Do you accept customer-supplied titanium bar and plate, and what documentation is required with it?",
+          "requirementLabel": "客户供料接受范围",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "明确是否接受客户供料，并列出可接受的钛材牌号、材料形态、尺寸及最小批量等范围；同时说明不接受的材料状态或限制。",
+            "placement": "“Titanium materials we machine”之后新增“Customer-supplied material”板块",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q2-gap2",
+          "queryId": "q2",
+          "query": "Do you accept customer-supplied titanium bar and plate, and what documentation is required with it?",
+          "requirementLabel": "材料验收条件",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "补充客户来料验收流程，包括牌号与热号核对、证书核对、外观和尺寸检查、清洁度或污染检查，以及不合格材料的处置方式。",
+            "placement": "“Customer-supplied material”板块中的验收步骤",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q2-gap3",
+          "queryId": "q2",
+          "query": "Do you accept customer-supplied titanium bar and plate, and what documentation is required with it?",
+          "requirementLabel": "随料文件清单",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "逐项列出随料文件，例如材料证明或出厂证书、炉批号/热号记录、尺寸检验报告及其他适用文件，并说明缺失文件时的处理方式。",
+            "placement": "“Customer-supplied material”板块中的“Required documentation”清单",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q2-gap4",
+          "queryId": "q2",
+          "query": "Do you accept customer-supplied titanium bar and plate, and what documentation is required with it?",
+          "requirementLabel": "追溯标识要求",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-009"
+            ],
+            "quote": "We cut stock from mill-certified plate and bar and record the heat number on the inspection sheet."
+          },
+          "suggestion": {
+            "content": "说明客户来料在收货、加工、检验和交付各阶段如何标识及记录热号，并说明热号如何与具体订单、工件和材料证书关联。",
+            "placement": "“Customer-supplied material”板块中的材料标识和追溯流程",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q3-gap2",
+          "queryId": "q3",
+          "query": "Where do you source Grade 5 Ti-6Al-4V billet, bar, and plate for CNC machining?",
+          "requirementLabel": "采购来源渠道",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-009"
+            ],
+            "quote": "We cut stock from mill-certified plate and bar"
+          },
+          "suggestion": {
+            "content": "说明钛材采购模式，包括自有库存、授权分销商、特钢厂直采或按订单采购，并区分各材料形式采用的渠道。",
+            "placement": "“Titanium materials we machine”板块中新增“Material sourcing”说明",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q3-gap3",
+          "queryId": "q3",
+          "query": "Where do you source Grade 5 Ti-6Al-4V billet, bar, and plate for CNC machining?",
+          "requirementLabel": "供应商资质",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "补充材料供应方及其资质说明，例如是否经批准或审核、适用的质量体系、要求提供的审批或审核文件；如不公开名称，应说明供应商审核制度。",
+            "placement": "“Material sourcing”板块中的供应商资质说明",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q3-gap5",
+          "queryId": "q3",
+          "query": "Where do you source Grade 5 Ti-6Al-4V billet, bar, and plate for CNC machining?",
+          "requirementLabel": "采购与交期保障",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "说明从确认材料到交付的采购流程、常规交期依据、缺料或规格变更时如何更新交期，以及可提供的交期保障条件。",
+            "placement": "“How to send a titanium part for machining”流程之后新增交期与采购说明",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        }
+      ],
+      "suggest": [],
+      "stageLog": [
+        {
+          "stage": "搜索者需求识别",
+          "ok": true,
+          "note": "角色 6 个 · 关键疑问 8 条 · 信息需求 8 条"
+        },
+        {
+          "stage": "动态扇出",
+          "ok": true,
+          "note": "动态分支 6 个 · 候选查询 30 条"
+        },
+        {
+          "stage": "确定性去重",
+          "ok": true,
+          "note": "保留 30 条 · 早筛 0 条（疑似同义/换序/与 seed 等价）"
+        },
+        {
+          "stage": "相关性筛选 + 信息需求拆解",
+          "ok": false,
+          "note": "6 条未完成：AI_HTTP: 模型调用失败：fetch failed"
+        },
+        {
+          "stage": "相关性筛选 + 信息需求拆解",
+          "ok": false,
+          "note": "已筛选 24 / 30 条候选查询（6 条未完成）"
+        },
+        {
+          "stage": "证据映射 + 缺口诊断",
+          "ok": false,
+          "note": "q19,q20,q21,q22 → AI_HTTP: 模型调用失败：fetch failed"
+        },
+        {
+          "stage": "证据映射 + 缺口诊断",
+          "ok": false,
+          "note": "q29,q30 → AI_HTTP: 模型调用失败：fetch failed"
+        },
+        {
+          "stage": "证据映射 + 缺口诊断",
+          "ok": false,
+          "note": "q23,q24,q25,q28 → AI_HTTP: 模型调用失败：fetch failed"
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "seed": "Custom Titanium Parts",
+      "ms": 63680,
+      "status": "partial",
+      "statusNote": "部分查询的证据映射/缺口诊断未完成或存在 Uncertain（见阶段日志与各查询标注）；未完成部分未给出覆盖结论。",
+      "stats": {
+        "candidates": 7,
+        "valid": 7,
+        "covered": 0,
+        "partial": 7,
+        "missing": 0,
+        "otherUrl": 0,
+        "na": 0,
+        "uncertain": 1,
+        "excluded": 0,
+        "merged": 0,
+        "needsVerification": 0,
+        "gaps": 24
+      },
+      "branchCount": 7,
+      "branchCounts": [
+        {
+          "label": "Material Grade and Machinability",
+          "count": 1
+        },
+        {
+          "label": "Machining Capability and Part Geometry",
+          "count": 1
+        },
+        {
+          "label": "Tolerances and Surface Finish",
+          "count": 1
+        },
+        {
+          "label": "Material Traceability and Quality Documentation",
+          "count": 1
+        },
+        {
+          "label": "Drawing Review and Quotation Process",
+          "count": 1
+        },
+        {
+          "label": "Production Scale and Delivery",
+          "count": 1
+        },
+        {
+          "label": "Application Experience and Supplier Qualification",
+          "count": 1
+        }
+      ],
+      "queries": [
+        {
+          "id": "q33",
+          "query": "Which titanium grades can you machine?",
+          "branch": "Material Grade and Machinability",
+          "source": "page-reverse",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-008",
+            "blk-016",
+            "blk-009"
+          ],
+          "summary": "页面明确列出了可加工的钛牌号及部分供应方式，但未说明各牌号特性或选型建议。",
+          "requirements": [
+            {
+              "label": "可加工牌号",
+              "status": "covered",
+              "blocks": [
+                "blk-008",
+                "blk-016"
+              ]
+            },
+            {
+              "label": "各牌号特性",
+              "status": "missing",
+              "blocks": [
+                "blk-008"
+              ]
+            },
+            {
+              "label": "牌号选用建议",
+              "status": "missing",
+              "blocks": [
+                "blk-008"
+              ]
+            },
+            {
+              "label": "材料供应状态",
+              "status": "covered",
+              "blocks": [
+                "blk-008",
+                "blk-009"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q34",
+          "query": "What is the maximum part size you can machine?",
+          "branch": "Machining Capability and Part Geometry",
+          "source": "page-reverse",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-006",
+            "blk-018",
+            "blk-003"
+          ],
+          "summary": "页面给出了最大加工包络和标准公差，但缺少包络的计量口径、装夹几何限制、超尺寸处理及完整的尺寸验收说明。",
+          "requirements": [
+            {
+              "label": "最大尺寸包络",
+              "status": "covered",
+              "blocks": [
+                "blk-006",
+                "blk-018"
+              ]
+            },
+            {
+              "label": "尺寸判定规则",
+              "status": "partial",
+              "blocks": [
+                "blk-006",
+                "blk-018"
+              ]
+            },
+            {
+              "label": "几何与装夹限制",
+              "status": "missing",
+              "blocks": [
+                "blk-006"
+              ]
+            },
+            {
+              "label": "超尺寸处理方案",
+              "status": "missing",
+              "blocks": [
+                "blk-003"
+              ]
+            },
+            {
+              "label": "公差与尺寸验收",
+              "status": "partial",
+              "blocks": [
+                "blk-006"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q35",
+          "query": "What surface finish do you provide after polishing?",
+          "branch": "Tolerances and Surface Finish",
+          "source": "page-reverse",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-006"
+          ],
+          "summary": "页面提供了机加工表面和抛光后的粗糙度数值，但未解释抛光适用区域、图纸标注映射、工艺与公差配合或替代表面处理方案。",
+          "requirements": [
+            {
+              "label": "抛光后粗糙度范围",
+              "status": "covered",
+              "blocks": [
+                "blk-006"
+              ]
+            },
+            {
+              "label": "抛光工艺与区域",
+              "status": "missing",
+              "blocks": [
+                "blk-006"
+              ]
+            },
+            {
+              "label": "图纸标注对应",
+              "status": "missing",
+              "blocks": [
+                "blk-006"
+              ]
+            },
+            {
+              "label": "工序与公差配合",
+              "status": "missing",
+              "blocks": [
+                "blk-006"
+              ]
+            },
+            {
+              "label": "表面处理替代方案",
+              "status": "missing",
+              "blocks": [
+                "blk-006"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q36",
+          "query": "Do you provide material certificates?",
+          "branch": "Material Traceability and Quality Documentation",
+          "source": "page-reverse",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-009",
+            "blk-011",
+            "blk-017",
+            "blk-012"
+          ],
+          "summary": "页面清楚说明每批钛材附带 ASTM B348 和 EN 10204 3.1 证书，并提供热号追溯及首件检验信息，但未完整说明证书交付内容和文件形式，也未说明第三方检验支持。",
+          "requirements": [
+            {
+              "label": "证书提供范围",
+              "status": "covered",
+              "blocks": [
+                "blk-009",
+                "blk-011",
+                "blk-017"
+              ]
+            },
+            {
+              "label": "证书内容",
+              "status": "partial",
+              "blocks": [
+                "blk-009",
+                "blk-011",
+                "blk-012"
+              ]
+            },
+            {
+              "label": "证书格式",
+              "status": "partial",
+              "blocks": [
+                "blk-011",
+                "blk-012"
+              ]
+            },
+            {
+              "label": "追溯链条",
+              "status": "covered",
+              "blocks": [
+                "blk-009"
+              ]
+            },
+            {
+              "label": "第三方检验支持",
+              "status": "missing",
+              "blocks": [
+                "blk-011",
+                "blk-012"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q37",
+          "query": "How do I send a titanium part for machining?",
+          "branch": "Drawing Review and Quotation Process",
+          "source": "page-reverse",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-014"
+          ],
+          "summary": "页面说明了通过报价表单提交2D图纸或3D STEP文件，以及工程团队审核图纸并确认加工路线；但提交资料清单、保密与数据安全、报价响应方式仍不完整。",
+          "requirements": [
+            {
+              "label": "提交资料清单",
+              "status": "partial",
+              "blocks": [
+                "blk-014"
+              ]
+            },
+            {
+              "label": "文件格式",
+              "status": "covered",
+              "blocks": [
+                "blk-014"
+              ]
+            },
+            {
+              "label": "图纸审核内容",
+              "status": "partial",
+              "blocks": [
+                "blk-014"
+              ]
+            },
+            {
+              "label": "保密与数据安全",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "报价响应方式",
+              "status": "partial",
+              "blocks": [
+                "blk-014"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q38",
+          "query": "Can you deliver titanium parts worldwide?",
+          "branch": "Production Scale and Delivery",
+          "source": "page-reverse",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": true,
+          "evidence": [
+            "blk-003",
+            "blk-014"
+          ],
+          "summary": "页面确认可 worldwide delivery，并提到空运或海运；但承运责任、具体贸易条款、包装、交付周期及出口清关文件均未充分说明。",
+          "requirements": [
+            {
+              "label": "国际交付覆盖",
+              "status": "covered",
+              "blocks": [
+                "blk-003",
+                "blk-014"
+              ]
+            },
+            {
+              "label": "运输条款",
+              "status": "partial",
+              "blocks": [
+                "blk-014"
+              ]
+            },
+            {
+              "label": "包装与运输方式",
+              "status": "partial",
+              "blocks": [
+                "blk-014"
+              ]
+            },
+            {
+              "label": "交付周期",
+              "status": "uncertain",
+              "blocks": [
+                "blk-003",
+                "blk-014"
+              ]
+            },
+            {
+              "label": "出口与清关文件",
+              "status": "missing",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q39",
+          "query": "What titanium applications do you support?",
+          "branch": "Application Experience and Supplier Qualification",
+          "source": "page-reverse",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-003",
+            "blk-005",
+            "blk-006",
+            "blk-010",
+            "blk-008",
+            "blk-009"
+          ],
+          "summary": "页面明确支持航空航天、医疗和工业OEM客户的钛零件加工，并提供材料证书与质量控制信息线索；但各行业的具体制造能力、标准合规以及项目与质量记录仍不充分。",
+          "requirements": [
+            {
+              "label": "支持的钛部件应用领域",
+              "status": "covered",
+              "blocks": [
+                "blk-003"
+              ]
+            },
+            {
+              "label": "各行业的制造能力",
+              "status": "partial",
+              "blocks": [
+                "blk-003",
+                "blk-005",
+                "blk-006"
+              ]
+            },
+            {
+              "label": "行业标准与合规能力",
+              "status": "missing",
+              "blocks": [
+                "blk-010"
+              ]
+            },
+            {
+              "label": "相关项目与质量记录",
+              "status": "partial",
+              "blocks": [
+                "blk-008",
+                "blk-009"
+              ]
+            }
+          ]
+        }
+      ],
+      "excluded": [],
+      "priorityGaps": [
+        {
+          "id": "q33-gap1",
+          "queryId": "q33",
+          "query": "Which titanium grades can you machine?",
+          "requirementLabel": "各牌号特性",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-008"
+            ],
+            "quote": "Grade 5 (Ti-6Al-4V) titanium alloy | Grade 2 commercially pure titanium | Grade 7 and Grade 9 titanium alloys on request"
+          },
+          "suggestion": {
+            "content": "分别补充 Grade 2、5、7、9 的主要材料特性，例如强度、耐腐蚀性、纯度、典型应用及加工注意事项，并仅使用可由材料数据表或供应商技术资料支持的数据。",
+            "placement": "“Titanium materials we machine”板块的牌号清单之后，扩展为牌号说明表或分项说明。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q33-gap2",
+          "queryId": "q33",
+          "query": "Which titanium grades can you machine?",
+          "requirementLabel": "牌号选用建议",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-008"
+            ],
+            "quote": "Grade 5 (Ti-6Al-4V) titanium alloy | Grade 2 commercially pure titanium | Grade 7 and Grade 9 titanium alloys on request"
+          },
+          "suggestion": {
+            "content": "增加按应用和性能需求选择牌号的建议，明确不同牌号适合的工况及最终选择仍需结合图纸、腐蚀环境、载荷和法规要求确认。",
+            "placement": "“Titanium materials we machine”板块内、牌号特性说明之后。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q34-gap2",
+          "queryId": "q34",
+          "query": "What is the maximum part size you can machine?",
+          "requirementLabel": "几何与装夹限制",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-006"
+            ],
+            "quote": "Max part size / 800 mm x 500 mm x 400 mm"
+          },
+          "suggestion": {
+            "content": "补充影响加工或装夹的几何限制及其评审方式，例如薄壁、深腔、薄板、复杂内腔、装夹面数量和夹具空间要求；不要在无工程依据时承诺具体加工深度或壁厚。",
+            "placement": "“Machining capabilities and tolerances”板块的尺寸能力表格之后。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q34-gap3",
+          "queryId": "q34",
+          "query": "What is the maximum part size you can machine?",
+          "requirementLabel": "超尺寸处理方案",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-003"
+            ],
+            "quote": "Our shop machines titanium alloys on 5-axis CNC centres and delivers machined parts worldwide. Send us your drawing and we will review the part geometry and schedule production."
+          },
+          "suggestion": {
+            "content": "说明超过最大包络时的处理流程，包括工程可行性审核、可选结构调整方案、拆分制造或外部设备转接，并明确需提交图纸后确认。",
+            "placement": "在“Max part size”能力表之后或“如何提交图纸”板块中加入超尺寸零件处理说明。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q34-gap4",
+          "queryId": "q34",
+          "query": "What is the maximum part size you can machine?",
+          "requirementLabel": "公差与尺寸验收",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-006"
+            ],
+            "quote": "Standard tolerance / +/- 0.05 mm"
+          },
+          "suggestion": {
+            "content": "补充尺寸验收方式及报告内容，例如按图纸关键特性测量、使用的检测设备、随货提供的尺寸检验结果，以及超差件的处置流程。",
+            "placement": "“Machining capabilities and tolerances”板块的公差行之后。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q35-gap1",
+          "queryId": "q35",
+          "query": "What surface finish do you provide after polishing?",
+          "requirementLabel": "抛光工艺与区域",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-006"
+            ],
+            "quote": "Surface finish / Ra 0.8 um as machined, Ra 0.4 um after polishing"
+          },
+          "suggestion": {
+            "content": "补充实际提供的抛光工艺、适用面和区域规则，并说明哪些面需要客户在图纸中指定；仅描述工厂实际执行的工艺。",
+            "placement": "“Machining capabilities and tolerances”板块的表面粗糙度条目之后。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q35-gap3",
+          "queryId": "q35",
+          "query": "What surface finish do you provide after polishing?",
+          "requirementLabel": "工序与公差配合",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-006"
+            ],
+            "quote": "Standard tolerance / +/- 0.05 mm || Surface finish / Ra 0.8 um as machined, Ra 0.4 um after polishing"
+          },
+          "suggestion": {
+            "content": "解释抛光是否属于最终工序、是否预留或影响尺寸公差，以及关键尺寸与粗糙度无法同时满足时如何进行工程评审。",
+            "placement": "在公差和表面粗糙度表格项的共同说明段落中补充。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q35-gap4",
+          "queryId": "q35",
+          "query": "What surface finish do you provide after polishing?",
+          "requirementLabel": "表面处理替代方案",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-006"
+            ],
+            "quote": "Surface finish / Ra 0.8 um as machined, Ra 0.4 um after polishing"
+          },
+          "suggestion": {
+            "content": "列出工厂能够提供的替代表面处理及适用范围，例如机加工、抛光或经验证的外部表面处理协同方案，并明确需按图纸评审。",
+            "placement": "“Machining capabilities and tolerances”板块的表面处理部分。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q36-gap3",
+          "queryId": "q36",
+          "query": "Do you provide material certificates?",
+          "requirementLabel": "第三方检验支持",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-011",
+              "blk-012"
+            ],
+            "quote": "Quality system / ISO 9001:2015 || Material certificate / ASTM B348 / EN 10204 3.1 || First article inspection / AS9102 report with CMM results"
+          },
+          "suggestion": {
+            "content": "补充是否允许并如何配合客户或独立第三方检验机构进行材料、首件和最终检验，以及需要客户提前提供的批准信息；区分内部检验与第三方见证。",
+            "placement": "“Quality control and certifications”板块末尾。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q37-gap2",
+          "queryId": "q37",
+          "query": "How do I send a titanium part for machining?",
+          "requirementLabel": "图纸审核内容",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-014"
+            ],
+            "quote": "Our engineering team reviews the drawing and confirms the machining route before production is scheduled."
+          },
+          "suggestion": {
+            "content": "明确工程审核项目，包括图纸完整性、材料牌号、几何与可制造性、公差、表面粗糙度、数量和检验要求，并说明审核结果会反馈加工路线或报价问题。",
+            "placement": "放在“How to send a titanium part for machining”板块中，紧接文件提交说明之后。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q37-gap3",
+          "queryId": "q37",
+          "query": "How do I send a titanium part for machining?",
+          "requirementLabel": "保密与数据安全",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "补充保密和数据安全政策，包括是否可签署NDA、客户文件访问权限、加密传输、图纸用途限制、保存期限及删除机制。",
+            "placement": "在“How to send a titanium part for machining”板块内增加“Confidentiality and data security”小标题。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        },
+        {
+          "id": "q37-gap4",
+          "queryId": "q37",
+          "query": "How do I send a titanium part for machining?",
+          "requirementLabel": "报价响应方式",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-014"
+            ],
+            "quote": "To start a job, send your 2D drawing or 3D STEP file through the quote form."
+          },
+          "suggestion": {
+            "content": "说明报价响应流程：由谁审核、响应方式（邮件或平台消息）、标准响应时间、报价包含的内容以及报价有效期。",
+            "placement": "放在“How to send a titanium part for machining”板块的报价表单说明之后。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "medium",
+          "priorityScore": 34
+        }
+      ],
+      "suggest": [],
+      "stageLog": [
+        {
+          "stage": "搜索者需求识别",
+          "ok": true,
+          "note": "角色 4 个 · 关键疑问 8 条 · 信息需求 9 条"
+        },
+        {
+          "stage": "动态扇出",
+          "ok": true,
+          "note": "动态分支 7 个 · 候选查询 7 条"
+        },
+        {
+          "stage": "确定性去重",
+          "ok": true,
+          "note": "保留 7 条 · 早筛 0 条（疑似同义/换序/与 seed 等价）"
+        },
+        {
+          "stage": "相关性筛选 + 信息需求拆解",
+          "ok": true,
+          "note": "已筛选 7 / 7 条候选查询"
+        },
+        {
+          "stage": "证据映射 + 缺口诊断",
+          "ok": true,
+          "note": "已诊断 7 条有效查询"
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "seed": "Titanium Fasteners Manufacturer",
+      "ms": 204887,
+      "status": "complete",
+      "statusNote": "AI 扇出完成：18 条有效查询 · 6 个动态需求分支 · 缺口 59 项。",
+      "stats": {
+        "candidates": 26,
+        "valid": 18,
+        "covered": 0,
+        "partial": 15,
+        "missing": 3,
+        "otherUrl": 1,
+        "na": 0,
+        "uncertain": 0,
+        "excluded": 0,
+        "merged": 0,
+        "needsVerification": 7,
+        "gaps": 59
+      },
+      "branchCount": 6,
+      "branchCounts": [
+        {
+          "label": "Material and Titanium Grade Capability",
+          "count": 4
+        },
+        {
+          "label": "CNC Machining Process and Equipment",
+          "count": 5
+        },
+        {
+          "label": "Dimensional Capability and Inspection",
+          "count": 5
+        },
+        {
+          "label": "Quality Certifications and Traceability",
+          "count": 5
+        },
+        {
+          "label": "Quoting and Manufacturing Workflow",
+          "count": 4
+        },
+        {
+          "label": "Lead Time Packaging and Delivery",
+          "count": 3
+        }
+      ],
+      "queries": [
+        {
+          "id": "q8",
+          "query": "How do titanium machining suppliers prevent work hardening and tool wear?",
+          "branch": "CNC Machining Process and Equipment",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "missing",
+          "uncertain": false,
+          "evidence": [],
+          "summary": "候选证据未说明钛材加工中的切削参数、冷却策略、刀具材料与涂层、刀具寿命监控、热变形控制或表面质量控制措施。",
+          "requirements": [
+            {
+              "label": "钛材专用切削参数与高压冷却策略",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "刀具材料与涂层选择",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "刀具寿命与换刀监控方式",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "热变形与表面质量控制措施",
+              "status": "missing",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q22",
+          "query": "How long does a titanium machining supplier take to review drawings and return a quote?",
+          "branch": "Quoting and Manufacturing Workflow",
+          "source": "page-reverse",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "missing",
+          "uncertain": false,
+          "evidence": [
+            "blk-003",
+            "blk-014"
+          ],
+          "summary": "页面只说明收到图纸后会进行评审和排产，没有提供图纸审核周期、报价返回时间、时效影响因素或逾期反馈机制。",
+          "requirements": [
+            {
+              "label": "图纸审核周期",
+              "status": "missing",
+              "blocks": [
+                "blk-003",
+                "blk-014"
+              ]
+            },
+            {
+              "label": "报价交付时间",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "影响时效的因素",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "逾期反馈机制",
+              "status": "missing",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q25",
+          "query": "How are titanium machined parts packaged for shipment?",
+          "branch": "Lead Time Packaging and Delivery",
+          "source": "page-reverse",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "missing",
+          "uncertain": false,
+          "evidence": [],
+          "summary": "页面仅说明可采用空运或海运并提供材料证书，没有说明钛机加工件的包装方式、表面保护、包装与订单要求的关系或包装交付责任。",
+          "requirements": [
+            {
+              "label": "标准包装方式",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "精密表面保护方案",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "包装与订单需求对应关系",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "包装相关交付责任",
+              "status": "missing",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q7",
+          "query": "What is the maximum titanium part size for 3-axis 4-axis and 5-axis machining?",
+          "branch": "CNC Machining Process and Equipment",
+          "source": "page-reverse",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-006",
+            "blk-018",
+            "blk-005"
+          ],
+          "summary": "页面仅明确给出5轴设备最大加工尺寸；未按3轴、4轴、5轴分别列出最大行程与包络，也未说明超出能力范围时的可选工艺。",
+          "requirements": [
+            {
+              "label": "各轴数设备的最大加工行程与包络",
+              "status": "partial",
+              "blocks": [
+                "blk-006",
+                "blk-018"
+              ]
+            },
+            {
+              "label": "包络是否按轴数分别标注",
+              "status": "partial",
+              "blocks": [
+                "blk-005",
+                "blk-006",
+                "blk-018"
+              ]
+            },
+            {
+              "label": "超限件的可选工艺",
+              "status": "missing",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q10",
+          "query": "What dimensional tolerances can a titanium CNC supplier hold on machined features?",
+          "branch": "Dimensional Capability and Inspection",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-005",
+            "blk-006",
+            "blk-011",
+            "blk-003",
+            "blk-014"
+          ],
+          "summary": "页面明确给出一般特征±0.05 mm、关键特征±0.02 mm，并说明关键公差在图纸要求时适用；但未完整说明达成条件，也未说明图纸公差超限时如何处理。",
+          "requirements": [
+            {
+              "label": "一般机加工特征可达公差",
+              "status": "covered",
+              "blocks": [
+                "blk-005",
+                "blk-006"
+              ]
+            },
+            {
+              "label": "关键特征/精密特征的更优公差能力",
+              "status": "covered",
+              "blocks": [
+                "blk-005"
+              ]
+            },
+            {
+              "label": "公差达成的前提条件",
+              "status": "partial",
+              "blocks": [
+                "blk-005",
+                "blk-011"
+              ]
+            },
+            {
+              "label": "图纸公差超限时的处理流程",
+              "status": "missing",
+              "blocks": [
+                "blk-003",
+                "blk-014"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q11",
+          "query": "What surface roughness can be achieved on as-machined and polished titanium parts?",
+          "branch": "Dimensional Capability and Inspection",
+          "source": "page-reverse",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-006"
+          ],
+          "summary": "页面给出了as-machined Ra 0.8 µm及抛光后Ra 0.4 µm的表面粗糙度，但未说明测量标准与测点位置，也未交代复杂内腔和薄壁件的表面质量限制。",
+          "requirements": [
+            {
+              "label": "as-machined 机加工面粗糙度范围",
+              "status": "covered",
+              "blocks": [
+                "blk-006"
+              ]
+            },
+            {
+              "label": "抛光面可达粗糙度与工艺",
+              "status": "covered",
+              "blocks": [
+                "blk-006"
+              ]
+            },
+            {
+              "label": "粗糙度标注的测量标准与位置",
+              "status": "missing",
+              "blocks": [
+                "blk-006"
+              ]
+            },
+            {
+              "label": "复杂内腔与薄壁件表面质量限制",
+              "status": "missing",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q12",
+          "query": "Can titanium parts be inspected with CMM results and an AS9102 first article report?",
+          "branch": "Dimensional Capability and Inspection",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-011",
+            "blk-012",
+            "blk-009"
+          ],
+          "summary": "页面明确说明可交付含CMM尺寸结果的AS9102格式首件报告，并提供ISO 9001:2015及材料证明；但未给出在册检测设备明细、量程和CMM能力，也未说明首件检验流程与报告交付方式。",
+          "requirements": [
+            {
+              "label": "在册检测设备与量程",
+              "status": "partial",
+              "blocks": [
+                "blk-011",
+                "blk-012"
+              ]
+            },
+            {
+              "label": "首件检验流程与 AS9102 报告交付",
+              "status": "partial",
+              "blocks": [
+                "blk-011",
+                "blk-012"
+              ]
+            },
+            {
+              "label": "可提供的其他检验文件类型",
+              "status": "covered",
+              "blocks": [
+                "blk-009",
+                "blk-011",
+                "blk-012"
+              ]
+            },
+            {
+              "label": "质量体系认证状态",
+              "status": "covered",
+              "blocks": [
+                "blk-011",
+                "blk-012"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q13",
+          "query": "How are GD&T and datums verified on machined titanium aerospace components?",
+          "branch": "Dimensional Capability and Inspection",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-005",
+            "blk-006",
+            "blk-009",
+            "blk-003"
+          ],
+          "summary": "页面提到航空客户、尺寸公差、材料证书和热号追溯，但没有提供GD&T检验范围、基准验证方法、具体检测设备能力、完整报告记录或航空件验收依据。",
+          "requirements": [
+            {
+              "label": "GD&T检验范围",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "基准验证方法",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "检测设备与能力",
+              "status": "partial",
+              "blocks": [
+                "blk-005",
+                "blk-006"
+              ]
+            },
+            {
+              "label": "报告与可追溯记录",
+              "status": "partial",
+              "blocks": [
+                "blk-009"
+              ]
+            },
+            {
+              "label": "航空件验收依据",
+              "status": "partial",
+              "blocks": [
+                "blk-003"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q14",
+          "query": "Can titanium machining maintain tight tolerances after heat treatment or passivation?",
+          "branch": "Dimensional Capability and Inspection",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-005",
+            "blk-006"
+          ],
+          "summary": "页面明确给出钛材加工的标准及关键特征公差，但没有说明热处理或钝化后的公差保持、热处理与钝化工序顺序、变形控制及最终复检。",
+          "requirements": [
+            {
+              "label": "典型加工公差",
+              "status": "covered",
+              "blocks": [
+                "blk-005",
+                "blk-006"
+              ]
+            },
+            {
+              "label": "热处理影响",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "钝化影响",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "工序时序",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "变形控制与复检",
+              "status": "missing",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q15",
+          "query": "Does the titanium machining supplier hold ISO 9001 and AS9100 certification?",
+          "branch": "Quality Certifications and Traceability",
+          "source": "page-reverse",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-011",
+            "blk-012"
+          ],
+          "summary": "页面明确确认ISO 9001:2015认证，但没有说明是否持有AS9100，也未提供证书编号、获证主体、认证范围或证书提供方式。AS9102是首件报告格式，不能作为AS9100认证证据。",
+          "requirements": [
+            {
+              "label": "ISO 9001认证状态",
+              "status": "covered",
+              "blocks": [
+                "blk-011",
+                "blk-012"
+              ]
+            },
+            {
+              "label": "AS9100认证状态",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "证书编号与主体",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "认证覆盖范围",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "证书提供方式",
+              "status": "missing",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q16",
+          "query": "Will an EN 10204 3.1 titanium mill certificate include the heat number?",
+          "branch": "Quality Certifications and Traceability",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-011",
+            "blk-017",
+            "blk-009"
+          ],
+          "summary": "页面确认提供 EN 10204 3.1 厂材证书及每批随货文件，并称热号会记录在检验单上；但未明确说明该热号是否直接出现在 3.1 证书中，也未说明热号与炉批的关联或列出证书完整要素。",
+          "requirements": [
+            {
+              "label": "证书等级确认",
+              "status": "covered",
+              "blocks": [
+                "blk-011",
+                "blk-017"
+              ]
+            },
+            {
+              "label": "热号字段",
+              "status": "partial",
+              "blocks": [
+                "blk-009"
+              ]
+            },
+            {
+              "label": "炉批关联",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "证书要素",
+              "status": "partial",
+              "blocks": [
+                "blk-009",
+                "blk-011"
+              ]
+            },
+            {
+              "label": "文件提供条件",
+              "status": "covered",
+              "blocks": [
+                "blk-009",
+                "blk-011",
+                "blk-017"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q17",
+          "query": "What ASTM B348 compliance documentation is provided with titanium machined parts?",
+          "branch": "Quality Certifications and Traceability",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-003",
+            "blk-011",
+            "blk-012",
+            "blk-017"
+          ],
+          "summary": "页面明确承诺每批钛材出货均附 ASTM B348 认证，并提及首件检验报告；但没有说明 ASTM B348 符合性声明的具体内容、可适用的具体牌号，也未证明文件载有牌号和热号追溯字段。",
+          "requirements": [
+            {
+              "label": "适用材料类别",
+              "status": "partial",
+              "blocks": [
+                "blk-003",
+                "blk-011"
+              ]
+            },
+            {
+              "label": "符合性声明",
+              "status": "partial",
+              "blocks": [
+                "blk-011",
+                "blk-012",
+                "blk-017"
+              ]
+            },
+            {
+              "label": "证书或检验报告",
+              "status": "covered",
+              "blocks": [
+                "blk-011",
+                "blk-012",
+                "blk-017"
+              ]
+            },
+            {
+              "label": "牌号与热号追溯",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "文件范围",
+              "status": "covered",
+              "blocks": [
+                "blk-011",
+                "blk-017"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q18",
+          "query": "How is titanium heat-number traceability recorded from raw material to final inspection?",
+          "branch": "Quality Certifications and Traceability",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-009",
+            "blk-011"
+          ],
+          "summary": "页面说明从经认证的板材和棒材下料，并把热号记录在检验单上，能够支持基本追溯起点；但缺少接收识别、批次隔离、工序记录、成品关联及异常追溯程序，无法说明从原材料到最终检验的完整链路。",
+          "requirements": [
+            {
+              "label": "材料接收识别",
+              "status": "partial",
+              "blocks": [
+                "blk-009",
+                "blk-011"
+              ]
+            },
+            {
+              "label": "批次隔离标识",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "工序记录",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "成品追溯",
+              "status": "partial",
+              "blocks": [
+                "blk-009",
+                "blk-011"
+              ]
+            },
+            {
+              "label": "异常追溯程序",
+              "status": "missing",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q19",
+          "query": "Are medical titanium parts produced under ISO 13485 quality controls?",
+          "branch": "Quality Certifications and Traceability",
+          "source": "page-reverse",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-011",
+            "blk-012",
+            "blk-003"
+          ],
+          "summary": "页面明确说明服务医疗 OEM，并披露质量体系为 ISO 9001:2015；但没有任何证据表明生产受 ISO 13485 认证控制，也未说明医疗零件所采用的具体质量控制和可追溯要求。",
+          "requirements": [
+            {
+              "label": "ISO 13485认证状态",
+              "status": "missing",
+              "blocks": [
+                "blk-011",
+                "blk-012"
+              ]
+            },
+            {
+              "label": "医疗零件适用范围",
+              "status": "covered",
+              "blocks": [
+                "blk-003"
+              ]
+            },
+            {
+              "label": "质量控制与追溯要求",
+              "status": "partial",
+              "blocks": [
+                "blk-011",
+                "blk-012"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q20",
+          "query": "What files are required to request a titanium CNC machining quote?",
+          "branch": "Quoting and Manufacturing Workflow",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-014",
+            "blk-003"
+          ],
+          "summary": "页面说明了可提交2D工程图或3D STEP文件，但未完整列出工程图中的必备信息，也未说明可补充的技术附件类型。",
+          "requirements": [
+            {
+              "label": "可接受的文件格式",
+              "status": "covered",
+              "blocks": [
+                "blk-014"
+              ]
+            },
+            {
+              "label": "工程图必备内容",
+              "status": "partial",
+              "blocks": [
+                "blk-003",
+                "blk-014"
+              ]
+            },
+            {
+              "label": "补充技术附件",
+              "status": "missing",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q21",
+          "query": "What information is needed to quote a titanium part including grade quantity and delivery date?",
+          "branch": "Quoting and Manufacturing Workflow",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-008",
+            "blk-016",
+            "blk-014",
+            "blk-005",
+            "blk-006"
+          ],
+          "summary": "页面列出了可加工的钛材牌号并提及全球交付和图纸要求，但未说明材料状态、报价数量、批次、交付日期及完整技术要求清单。",
+          "requirements": [
+            {
+              "label": "钛材牌号与状态",
+              "status": "partial",
+              "blocks": [
+                "blk-008",
+                "blk-016"
+              ]
+            },
+            {
+              "label": "加工数量与批次",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "交付日期与地点",
+              "status": "partial",
+              "blocks": [
+                "blk-014"
+              ]
+            },
+            {
+              "label": "技术要求",
+              "status": "partial",
+              "blocks": [
+                "blk-005",
+                "blk-006",
+                "blk-014"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q23",
+          "query": "What titanium machining workflow applies after the drawing review?",
+          "branch": "Quoting and Manufacturing Workflow",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-003",
+            "blk-014",
+            "blk-005",
+            "blk-009"
+          ],
+          "summary": "页面覆盖了图纸评审后确认加工路线并排产，也提到机加工、材料证书和全球发货，但未完整说明可制造性评审内容、过程检验以及完工后的验收和包装流程。",
+          "requirements": [
+            {
+              "label": "可制造性评审",
+              "status": "partial",
+              "blocks": [
+                "blk-003",
+                "blk-014"
+              ]
+            },
+            {
+              "label": "生产排程与开工",
+              "status": "covered",
+              "blocks": [
+                "blk-003",
+                "blk-014"
+              ]
+            },
+            {
+              "label": "加工与过程检验",
+              "status": "partial",
+              "blocks": [
+                "blk-005",
+                "blk-009"
+              ]
+            },
+            {
+              "label": "完工与出货流程",
+              "status": "partial",
+              "blocks": [
+                "blk-009",
+                "blk-014"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q26",
+          "query": "What shipping options and worldwide delivery terms are available for titanium machined parts?",
+          "branch": "Lead Time Packaging and Delivery",
+          "source": "ai-semantic",
+          "screen": "keep",
+          "screenReason": "",
+          "diagnosis": "partial",
+          "uncertain": false,
+          "evidence": [
+            "blk-014",
+            "blk-003"
+          ],
+          "summary": "页面明确提供空运和海运，并说明可向全球交付；但没有列明贸易术语、运费计算依据或具体交付时效与条件。",
+          "requirements": [
+            {
+              "label": "可用运输方式",
+              "status": "covered",
+              "blocks": [
+                "blk-014"
+              ]
+            },
+            {
+              "label": "配送地域范围",
+              "status": "covered",
+              "blocks": [
+                "blk-003",
+                "blk-014"
+              ]
+            },
+            {
+              "label": "可用贸易术语",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "运费与计费依据",
+              "status": "missing",
+              "blocks": []
+            },
+            {
+              "label": "交付时效与订单条件",
+              "status": "partial",
+              "blocks": [
+                "blk-014"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "q1",
+          "query": "Can a titanium CNC machining supplier process Grade 2 Grade 5 Grade 7 and Grade 9 alloys?",
+          "branch": "Material and Titanium Grade Capability",
+          "source": "ai-semantic",
+          "screen": "needs-verification",
+          "screenReason": "模型未返回该查询的筛选结论",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": []
+        },
+        {
+          "id": "q2",
+          "query": "Where do titanium machining suppliers source Grade 5 plate and bar for ASTM B348 parts?",
+          "branch": "Material and Titanium Grade Capability",
+          "source": "ai-semantic",
+          "screen": "needs-verification",
+          "screenReason": "模型未返回该查询的筛选结论",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": []
+        },
+        {
+          "id": "q3",
+          "query": "Can Grade 7 and Grade 9 titanium be quoted from a 2D drawing or STEP file?",
+          "branch": "Material and Titanium Grade Capability",
+          "source": "page-reverse",
+          "screen": "needs-verification",
+          "screenReason": "模型未返回该查询的筛选结论",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": []
+        },
+        {
+          "id": "q4",
+          "query": "Can titanium fasteners and custom titanium parts be machined from the same grade billet?",
+          "branch": "Material and Titanium Grade Capability",
+          "source": "ai-semantic",
+          "screen": "needs-verification",
+          "screenReason": "模型未返回该查询的筛选结论",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": []
+        },
+        {
+          "id": "q5",
+          "query": "What CNC axes and machining processes are available for titanium parts?",
+          "branch": "CNC Machining Process and Equipment",
+          "source": "ai-semantic",
+          "screen": "needs-verification",
+          "screenReason": "模型未返回该查询的筛选结论",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": []
+        },
+        {
+          "id": "q6",
+          "query": "Can one supplier machine complex titanium aerospace parts using 5-axis CNC milling?",
+          "branch": "CNC Machining Process and Equipment",
+          "source": "ai-semantic",
+          "screen": "needs-verification",
+          "screenReason": "模型未返回该查询的筛选结论",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": []
+        },
+        {
+          "id": "q9",
+          "query": "Can the supplier turn large diameter titanium components up to 320 mm?",
+          "branch": "CNC Machining Process and Equipment",
+          "source": "page-reverse",
+          "screen": "needs-verification",
+          "screenReason": "页面是否提供车削（Turning）能力及 320 mm 大直径加工范围无法从标题与标题层级确认，需人工核实正文中的设备与尺寸清单。",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": [
+            {
+              "label": "最大回转直径与最大工件长度",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "是否具备车削（Turning）工序及可加工形状",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "大型钛件的装夹与刚度方案",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "大件精度与检验限制",
+              "status": "uncertain",
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "id": "q24",
+          "query": "How long does titanium CNC machining take from order approval to shipment?",
+          "branch": "Lead Time Packaging and Delivery",
+          "source": "ai-semantic",
+          "screen": "other-url",
+          "screenReason": "查询针对订单批准后的生产与检验交期，而目标页标题和主要章节未显示专门的交期、包装与交付内容；更适合由站点的Lead Time、Packaging and Delivery页面承接。",
+          "diagnosis": null,
+          "uncertain": null,
+          "evidence": [],
+          "summary": "",
+          "requirements": [
+            {
+              "label": "生产周期范围",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "检验周期",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "交期起算点",
+              "status": "uncertain",
+              "blocks": []
+            },
+            {
+              "label": "影响交期的因素",
+              "status": "uncertain",
+              "blocks": []
+            }
+          ]
+        }
+      ],
+      "excluded": [],
+      "priorityGaps": [
+        {
+          "id": "q22-gap1",
+          "queryId": "q22",
+          "query": "How long does a titanium machining supplier take to review drawings and return a quote?",
+          "requirementLabel": "图纸审核周期",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-014"
+            ],
+            "quote": "Our engineering team reviews the drawing and confirms the machining route before production is scheduled."
+          },
+          "suggestion": {
+            "content": "给出标准图纸审核所需工作日，并说明复杂零件、待澄清图纸或需供应商评审的材料规格可能需要更长时间。",
+            "placement": "在“How to send a titanium part for machining”板块增加“Drawing review and quote timeline”小节。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 44
+        },
+        {
+          "id": "q22-gap2",
+          "queryId": "q22",
+          "query": "How long does a titanium machining supplier take to review drawings and return a quote?",
+          "requirementLabel": "报价交付时间",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-014"
+            ],
+            "quote": "To start a job, send your 2D drawing or 3D STEP file through the quote form."
+          },
+          "suggestion": {
+            "content": "明确提交完整资料后报价返回的预计工作日，并说明报价有效期或需要重新确认价格的特殊情况。",
+            "placement": "放在新增的“Drawing review and quote timeline”小节中，紧接审核周期说明之后。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 44
+        },
+        {
+          "id": "q22-gap3",
+          "queryId": "q22",
+          "query": "How long does a titanium machining supplier take to review drawings and return a quote?",
+          "requirementLabel": "影响时效的因素",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [
+              "blk-014"
+            ],
+            "quote": "Our engineering team reviews the drawing and confirms the machining route before production is scheduled."
+          },
+          "suggestion": {
+            "content": "列出会影响审核和报价时效的实际因素，例如图纸或STEP文件缺失、尺寸与公差不明确、材料状态待确认、数量待确认、技术规范待澄清以及加急需求。",
+            "placement": "放在新增的“Drawing review and quote timeline”小节中，作为审核周期和报价时间的说明段落。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 44
+        },
+        {
+          "id": "q22-gap4",
+          "queryId": "q22",
+          "query": "How long does a titanium machining supplier take to review drawings and return a quote?",
+          "requirementLabel": "逾期反馈机制",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "说明超过承诺报价时间时由工程或销售团队通过约定渠道主动反馈，并给出客户查询报价状态的联系人和跟进方式。",
+            "placement": "放在新增的“Drawing review and quote timeline”小节末尾。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 44
+        },
+        {
+          "id": "q8-gap1",
+          "queryId": "q8",
+          "query": "How do titanium machining suppliers prevent work hardening and tool wear?",
+          "requirementLabel": "钛材专用切削参数与高压冷却策略",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "补充钛材各牌号的切削参数范围、冷却液流量与压力、刀具伸出量及排屑策略，并说明参数会依图纸、材料和设备调整。",
+            "placement": "新增“Titanium machining process”板块",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 42
+        },
+        {
+          "id": "q8-gap2",
+          "queryId": "q8",
+          "query": "How do titanium machining suppliers prevent work hardening and tool wear?",
+          "requirementLabel": "刀具材料与涂层选择",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "说明用于钛材的硬质合金或可转位刀具体系、推荐涂层及不同工序对应的刀具选择。",
+            "placement": "新增“Titanium machining process”板块的“Tooling selection”小节",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 42
+        },
+        {
+          "id": "q8-gap3",
+          "queryId": "q8",
+          "query": "How do titanium machining suppliers prevent work hardening and tool wear?",
+          "requirementLabel": "刀具寿命与换刀监控方式",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "补充刀具寿命依据、磨损或崩刃监控机制、换刀周期以及首件和过程检查方式。",
+            "placement": "新增“Titanium machining process”板块的“Tool life and monitoring”小节",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 42
+        },
+        {
+          "id": "q8-gap4",
+          "queryId": "q8",
+          "query": "How do titanium machining suppliers prevent work hardening and tool wear?",
+          "requirementLabel": "热变形与表面质量控制措施",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "说明低残余应力装夹、多工序释放应力、稳定冷却、变形检查及机加工后表面质量验证措施。",
+            "placement": "“Quality control and certifications”板块及“Titanium machining process”板块",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 42
+        },
+        {
+          "id": "q25-gap1",
+          "queryId": "q25",
+          "query": "How are titanium machined parts packaged for shipment?",
+          "requirementLabel": "标准包装方式",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "补充钛机加工件的标准出货包装方式，包括适用零件类型、主要包装材料、箱体或托盘形式及数量标识。",
+            "placement": "在“Titanium CNC Machining Services”下新增“Packing and shipment preparation”板块，或在“How to send a titanium part for machining”板块中增加包装说明。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 42
+        },
+        {
+          "id": "q25-gap2",
+          "queryId": "q25",
+          "query": "How are titanium machined parts packaged for shipment?",
+          "requirementLabel": "精密表面保护方案",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "说明精密表面的运输保护措施，例如防划伤隔离、无尘或防锈包装、袋装及箱内固定方式；不要将加工表面粗糙度误作包装保护。",
+            "placement": "新增“Packing and shipment preparation”板块的“Precision surface protection”小节，紧接标准包装方式之后。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 42
+        },
+        {
+          "id": "q25-gap4",
+          "queryId": "q25",
+          "query": "How are titanium machined parts packaged for shipment?",
+          "requirementLabel": "包装相关交付责任",
+          "gapType": "missing-information",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "说明包装和出货准备的执行方，以及防锈处理、标签、托盘、装箱记录和交付文件由哪一方负责。",
+            "placement": "在新增“Packing and shipment preparation”板块末尾增加“Packaging responsibility”说明。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 42
+        },
+        {
+          "id": "q25-gap3",
+          "queryId": "q25",
+          "query": "How are titanium machined parts packaged for shipment?",
+          "requirementLabel": "包装与订单需求对应关系",
+          "gapType": "missing-specificity",
+          "existingEvidence": {
+            "blockIds": [],
+            "quote": ""
+          },
+          "suggestion": {
+            "content": "明确包装方案如何依据订单信息确定，例如零件尺寸与重量、表面敏感度、订单数量及客户指定的托盘或标签要求。",
+            "placement": "在“How to send a titanium part for machining”或新增包装板块中增加“Packaging based on order requirements”说明。",
+            "otherUrlRecommended": false,
+            "otherUrlHint": ""
+          },
+          "priorityLabel": "high",
+          "priorityScore": 38
+        }
+      ],
+      "suggest": [],
+      "stageLog": [
+        {
+          "stage": "搜索者需求识别",
+          "ok": true,
+          "note": "角色 6 个 · 关键疑问 10 条 · 信息需求 10 条"
+        },
+        {
+          "stage": "动态扇出",
+          "ok": true,
+          "note": "动态分支 6 个 · 候选查询 26 条"
+        },
+        {
+          "stage": "确定性去重",
+          "ok": true,
+          "note": "保留 26 条 · 早筛 0 条（疑似同义/换序/与 seed 等价）"
+        },
+        {
+          "stage": "相关性筛选 + 信息需求拆解",
+          "ok": false,
+          "note": "6 条未完成：AI_HTTP: 模型调用失败：fetch failed"
+        },
+        {
+          "stage": "相关性筛选 + 信息需求拆解",
+          "ok": false,
+          "note": "已筛选 20 / 26 条候选查询（6 条未完成）"
+        },
+        {
+          "stage": "证据映射 + 缺口诊断",
+          "ok": true,
+          "note": "已诊断 18 条有效查询"
+        }
+      ]
+    },
+    {
+      "id": "B-thin",
+      "seed": "Custom Titanium Parts",
+      "ms": 2802,
+      "status": "unavailable",
+      "statusNote": "AI 需求识别未完成：AI_HTTP: 模型返回 HTTP 529：{\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"当前服务集群负载较高，请稍后重试，感谢您的耐心等待。 (2064)\",\"http_code\":\"529\"},\"request_id\":\"0785991c1a85021f459fff13a73a796c\"}\n",
+      "stats": {
+        "candidates": 0,
+        "valid": 0,
+        "covered": 0,
+        "partial": 0,
+        "missing": 0,
+        "otherUrl": 0,
+        "na": 0,
+        "uncertain": 0,
+        "excluded": 0,
+        "merged": 0,
+        "needsVerification": 0,
+        "gaps": 0
+      },
+      "branchCount": 0,
+      "branchCounts": [],
+      "queries": [],
+      "excluded": [],
+      "priorityGaps": [],
+      "suggest": [],
+      "stageLog": [
+        {
+          "stage": "搜索者需求识别",
+          "ok": false,
+          "note": "AI_HTTP: 模型返回 HTTP 529：{\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"当前服务集群负载较高，请稍后重试，感谢您的耐心等待。 (2064)\",\"http_code\":\"529\"},\"request_id\":\"0785991c1a85021f459fff13a73a796c\"}\n"
+        }
+      ]
+    }
+  ]
+}
