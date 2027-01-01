@@ -7,6 +7,12 @@ import { notifyRecordsChange, readWriteToken, setProjectId } from '../lib/projec
  * 前端并发队列（2~3 并发 + 单页超时）逐个 POST /api/ingest/extract-page 入库五模块 →
  * 实时总进度 / 单页状态（排队 / 进行中 / 成功 / 失败 + 单页重试）/ 累计入库记录数，
  * 全部跑完或点击「完成」后广播切换 / 刷新事件，首页 KPI 与各模块列表立刻可见新数据。
+ *
+ * V3 批次 2：
+ *   1) 「页面上限」下拉（40 / 100 / 200，默认 100）→ 透传 POST /api/ingest/discover 的 limit；
+ *   2) 收录与引用自动体检分区：GET /api/projects/:id/modules/contents 拉清单 →
+ *      并发队列（2/3 + 单页超时 + 停止 + 失败单条重试）逐条 POST /api/ingest/verify-content，
+ *      实时展示进度 / indexed|not_indexed|blocked 与 cited 徽标 / 提醒，结束广播刷新首页 KPI。
  */
 
 export interface IngestPanelProps {
@@ -94,6 +100,51 @@ const SOURCE_LABEL: Record<string, string> = {
   'homepage-links': '首页站内链接',
 };
 
+/** V3 批次 2：页面上限选项（与后端 INGEST_LIMITS.pageMax=200 对齐） */
+const PAGE_LIMIT_OPTIONS = [40, 100, 200];
+
+type VerifyState = 'idle' | 'queued' | 'running' | 'ok' | 'failed';
+
+/** 单篇内容（contents 记录）的收录 + AI 引用体检任务 */
+interface ContentTask {
+  contentId: string;
+  title: string;
+  url: string;
+  state: VerifyState;
+  error: string;
+  indexStatus: '' | 'indexed' | 'not_indexed' | 'blocked';
+  cited: boolean | null;
+  warnings: string[];
+}
+
+interface ContentRecord {
+  id?: string;
+  title?: string;
+  url?: string;
+}
+
+interface VerifyContentResult {
+  ok: true;
+  contentId: string;
+  indexation?: { id?: string; status?: string; issues?: string[]; aiBots?: unknown };
+  citation?: { id?: string; cited?: boolean; platform?: string; query?: string; position?: string };
+  warnings?: string[];
+}
+
+const VERIFY_STATE_LABEL: Record<VerifyState, { text: string; color: string }> = {
+  idle: { text: '待检测', color: 'var(--muted)' },
+  queued: { text: '排队中', color: 'var(--muted)' },
+  running: { text: '检测中', color: '#0f766e' },
+  ok: { text: '已检测', color: '#15803d' },
+  failed: { text: '失败', color: '#991b1b' },
+};
+
+const INDEX_STATUS_LABEL: Record<string, { text: string; color: string }> = {
+  indexed: { text: 'indexed', color: '#15803d' },
+  not_indexed: { text: 'not_indexed', color: '#a16207' },
+  blocked: { text: 'blocked', color: '#991b1b' },
+};
+
 const BTN =
   'padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit;font:inherit;font-size:13px;cursor:pointer';
 const BTN_PRIMARY =
@@ -133,6 +184,16 @@ export default function IngestPanel({ currentProjectId, onProjectActivated, onCl
   const [activeProjectId, setActiveProjectId] = useState('');
   const [notice, setNotice] = useState('');
   const stopRef = useRef(false);
+  // V3 批次 2：页面上限（默认 100，透传 POST /api/ingest/discover 的 limit）
+  const [pageLimit, setPageLimit] = useState(100);
+  // V3 批次 2：收录 / AI 引用自动体检队列
+  const [verifyTasks, setVerifyTasks] = useState<ContentTask[]>([]);
+  const [verifyRunning, setVerifyRunning] = useState(false);
+  const [verifyConcurrency, setVerifyConcurrency] = useState(2);
+  const [verifyTimeoutSec, setVerifyTimeoutSec] = useState(120);
+  const [verifyError, setVerifyError] = useState('');
+  const [verifyNotice, setVerifyNotice] = useState('');
+  const verifyStopRef = useRef(false);
 
   const selectedCount = tasks.filter((task) => task.selected).length;
   const doneCount = tasks.filter((task) => task.selected && (task.state === 'ok' || task.state === 'failed')).length;
@@ -140,6 +201,15 @@ export default function IngestPanel({ currentProjectId, onProjectActivated, onCl
   const failedCount = tasks.filter((task) => task.state === 'failed').length;
   const progress = selectedCount === 0 ? 0 : Math.round((doneCount / selectedCount) * 100);
   const totalSum = COUNT_KEYS.reduce((sum, item) => sum + totals[item.key], 0);
+
+  const verifyTotal = verifyTasks.length;
+  const verifyDone = verifyTasks.filter((task) => task.state === 'ok' || task.state === 'failed').length;
+  const verifyProgress = verifyTotal === 0 ? 0 : Math.round((verifyDone / verifyTotal) * 100);
+  const indexedCount = verifyTasks.filter((task) => task.indexStatus === 'indexed').length;
+  const notIndexedCount = verifyTasks.filter((task) => task.indexStatus === 'not_indexed').length;
+  const blockedCount = verifyTasks.filter((task) => task.indexStatus === 'blocked').length;
+  const citedCount = verifyTasks.filter((task) => task.cited === true).length;
+  const verifyFailedCount = verifyTasks.filter((task) => task.state === 'failed').length;
 
   const setDraftField = (key: keyof ProjectDraft, value: string): void => {
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -197,7 +267,7 @@ export default function IngestPanel({ currentProjectId, onProjectActivated, onCl
     setRunError('');
     setNotice('');
     try {
-      const data = await postJson<DiscoverResult>('/api/ingest/discover', { site: value }, 60_000);
+      const data = await postJson<DiscoverResult>('/api/ingest/discover', { site: value, limit: pageLimit }, 60_000);
       const urls = data.urls ?? [];
       setResult({
         origin: data.origin,
@@ -365,7 +435,166 @@ export default function IngestPanel({ currentProjectId, onProjectActivated, onCl
     onClose?.();
   };
 
+  // ───────── V3 批次 2：收录 + AI 引用自动体检队列 ─────────
+
+  /** 读接口 GET（带超时，读接口公开、无需 x-geo-token） */
+  async function getJson<T>(url: string, timeoutMs: number): Promise<T> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: { accept: 'application/json' },
+        signal: controller.signal,
+      });
+      const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!res.ok || data.ok !== true) throw new Error(String(data.error ?? `HTTP ${res.status}`));
+      return data as unknown as T;
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw new Error(`请求超时（${Math.round(timeoutMs / 1000)}s）`);
+      }
+      throw err instanceof Error ? err : new Error(String(err));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** 拉取当前项目的 contents 列表（GET /api/projects/:id/modules/contents） */
+  const loadContents = async (pid: string): Promise<ContentTask[]> => {
+    const data = await getJson<{ records?: ContentRecord[] }>(
+      `/api/projects/${encodeURIComponent(pid)}/modules/contents`,
+      30_000,
+    );
+    return (data.records ?? [])
+      .map((record) => ({
+        contentId: String(record.id ?? ''),
+        title: String(record.title ?? '') || String(record.url ?? '') || String(record.id ?? ''),
+        url: String(record.url ?? ''),
+        state: 'idle' as VerifyState,
+        error: '',
+        indexStatus: '' as ContentTask['indexStatus'],
+        cited: null,
+        warnings: [],
+      }))
+      .filter((task) => task.contentId !== '');
+  };
+
+  /** 单篇内容体检：POST /api/ingest/verify-content（收录探测 + AI 引用诊断） */
+  const runVerify = async (pid: string, contentId: string): Promise<void> => {
+    setVerifyTasks((prev) =>
+      prev.map((task) => (task.contentId === contentId ? { ...task, state: 'running', error: '' } : task)),
+    );
+    try {
+      const data = await postJson<VerifyContentResult>(
+        '/api/ingest/verify-content',
+        { projectId: pid, contentId },
+        verifyTimeoutSec * 1000,
+      );
+      const rawStatus = String(data.indexation?.status ?? '');
+      const indexStatus = (
+        rawStatus === 'indexed' || rawStatus === 'not_indexed' || rawStatus === 'blocked' ? rawStatus : ''
+      ) as ContentTask['indexStatus'];
+      setVerifyTasks((prev) =>
+        prev.map((task) =>
+          task.contentId === contentId
+            ? {
+                ...task,
+                state: 'ok',
+                error: '',
+                indexStatus,
+                cited: data.citation?.cited === true,
+                warnings: data.warnings ?? [],
+              }
+            : task,
+        ),
+      );
+    } catch (err) {
+      setVerifyTasks((prev) =>
+        prev.map((task) =>
+          task.contentId === contentId
+            ? { ...task, state: 'failed', error: err instanceof Error ? err.message : String(err) }
+            : task,
+        ),
+      );
+    }
+  };
+
+  /** 一键检测全部内容：拉 contents → 并发队列（2/3）+ 单页超时 + 可停止 */
+  const startVerify = async (): Promise<void> => {
+    if (verifyRunning) return;
+    const pid = activeProjectId || currentProjectId;
+    if (pid === '') {
+      setVerifyError('当前未选中项目：请先在上方选择项目');
+      return;
+    }
+    setVerifyError('');
+    setVerifyNotice('');
+    setVerifyRunning(true);
+    verifyStopRef.current = false;
+    try {
+      const loaded = await loadContents(pid);
+      if (loaded.length === 0) {
+        setVerifyTasks([]);
+        setVerifyError('当前项目 contents 为空：请先抓取站点内容');
+        return;
+      }
+      setVerifyTasks(loaded.map((task) => ({ ...task, state: 'queued' as VerifyState })));
+      const queue = loaded.map((task) => task.contentId);
+      let cursor = 0;
+      const worker = async (): Promise<void> => {
+        while (cursor < queue.length && !verifyStopRef.current) {
+          const contentId = queue[cursor] ?? '';
+          cursor += 1;
+          if (contentId === '') continue;
+          await runVerify(pid, contentId);
+        }
+      };
+      await Promise.all(
+        Array.from({ length: Math.max(1, Math.min(verifyConcurrency, queue.length)) }, () => worker()),
+      );
+      setVerifyTasks((prev) =>
+        prev.map((task) => (task.state === 'queued' ? { ...task, state: 'idle' as VerifyState } : task)),
+      );
+      setVerifyNotice(`体检队列已完成（项目 ${pid}）`);
+    } catch (err) {
+      setVerifyError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setVerifyRunning(false);
+      verifyStopRef.current = false;
+    }
+    refresh(pid);
+  };
+
+  const retryVerify = async (contentId: string): Promise<void> => {
+    if (verifyRunning) return;
+    const pid = activeProjectId || currentProjectId;
+    if (pid === '') {
+      setVerifyError('当前未选中项目，无法重试');
+      return;
+    }
+    setVerifyError('');
+    setVerifyRunning(true);
+    try {
+      await runVerify(pid, contentId);
+    } finally {
+      setVerifyRunning(false);
+    }
+    refresh(pid);
+  };
+
+  const finishVerify = (): void => {
+    const pid = activeProjectId || currentProjectId;
+    if (pid === '') {
+      setVerifyNotice('未产生可刷新的项目数据');
+      return;
+    }
+    refresh(pid);
+    setVerifyNotice(`已广播刷新（项目 ${pid}）`);
+  };
+
   return (
+    <div style="display:flex;flex-direction:column;gap:12px">
     <div style={PANEL_STYLE}>
       <div style={ROW_STYLE}>
         <span class="mono" style={HINT}>
@@ -384,6 +613,19 @@ export default function IngestPanel({ currentProjectId, onProjectActivated, onCl
         <button style={BTN_PRIMARY} onClick={() => void discover()} disabled={running || discovering}>
           {discovering ? '探测中…' : '探测站点'}
         </button>
+        <label style={LABEL_STYLE}>
+          页面上限
+          <select
+            style={FIELD}
+            value={String(pageLimit)}
+            disabled={running || discovering}
+            onChange={(e) => setPageLimit(Number.parseInt((e.currentTarget as HTMLSelectElement).value, 10))}
+          >
+            {PAGE_LIMIT_OPTIONS.map((option) => (
+              <option value={String(option)}>{option}</option>
+            ))}
+          </select>
+        </label>
         <button
           style={BTN}
           onClick={() => {
@@ -645,6 +887,139 @@ export default function IngestPanel({ currentProjectId, onProjectActivated, onCl
 
         </div>
       )}
+    </div>
+
+    {/* ───── V3 批次 2：收录与引用自动体检（检测当前项目 contents） ───── */}
+    <div style={PANEL_STYLE}>
+      <div style={ROW_STYLE}>
+        <span class="mono" style={HINT}>
+          收录与引用自动体检（检测当前项目 contents）
+        </span>
+        <button style={BTN_PRIMARY} onClick={() => void startVerify()} disabled={verifyRunning}>
+          {verifyRunning ? '体检队列运行中…' : '一键检测全部内容（收录 + AI 引用）'}
+        </button>
+        <button
+          style={BTN}
+          onClick={() => {
+            verifyStopRef.current = true;
+          }}
+          disabled={!verifyRunning}
+        >
+          停止体检
+        </button>
+        <button style={BTN} onClick={finishVerify}>
+          完成
+        </button>
+        <label style={LABEL_STYLE}>
+          并发数
+          <select
+            style={FIELD}
+            value={String(verifyConcurrency)}
+            disabled={verifyRunning}
+            onChange={(e) => setVerifyConcurrency(Number.parseInt((e.currentTarget as HTMLSelectElement).value, 10))}
+          >
+            <option value="2">2</option>
+            <option value="3">3</option>
+          </select>
+        </label>
+        <label style={LABEL_STYLE}>
+          单页超时（秒）
+          <select
+            style={FIELD}
+            value={String(verifyTimeoutSec)}
+            disabled={verifyRunning}
+            onChange={(e) => setVerifyTimeoutSec(Number.parseInt((e.currentTarget as HTMLSelectElement).value, 10))}
+          >
+            <option value="60">60</option>
+            <option value="120">120</option>
+            <option value="180">180</option>
+          </select>
+        </label>
+        <span style={HINT}>项目：{activeProjectId || currentProjectId || '（未选择）'}</span>
+      </div>
+
+      {verifyError !== '' && <span style={ERR}>{verifyError}</span>}
+      {verifyNotice !== '' && <span style={HINT}>{verifyNotice}</span>}
+
+      {verifyTasks.length === 0 && verifyError === '' && (
+        <p style={HINT}>
+          点击「一键检测全部内容」：自动拉取当前项目 contents，逐条 POST /api/ingest/verify-content 探测真实收录状态（HTTP 状态 / meta robots / canonical / robots.txt 对 AI 爬虫放行），并做一轮 AI 引用基线诊断，结果幂等写入 indexations / citations。
+        </p>
+      )}
+
+      {verifyTasks.length > 0 && (
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="height:8px;border-radius:999px;background:var(--line);overflow:hidden">
+              <div
+                style={`height:100%;width:${verifyProgress}%;background:var(--accent-strong,#0f766e);transition:width .2s`}
+              />
+            </div>
+            <span style={HINT}>
+              体检进度 {verifyDone}/{verifyTotal}（{verifyProgress}%）· indexed {indexedCount} · not_indexed{' '}
+              {notIndexedCount} · blocked {blockedCount} · cited {citedCount} · 失败 {verifyFailedCount}
+            </span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px">
+            {verifyTasks.map((task) => (
+              <div style="display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px">
+                <span class="mono" style="font-size:11px;color:var(--muted)" title={task.contentId}>
+                  {task.contentId}
+                </span>
+                <span
+                  style="font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+                  title={task.url || task.title}
+                >
+                  {task.title || task.url || '（无标题）'}
+                </span>
+                <span style={`font-size:12px;color:${VERIFY_STATE_LABEL[task.state].color}`}>
+                  {VERIFY_STATE_LABEL[task.state].text}
+                </span>
+                {task.indexStatus !== '' && (
+                  <span
+                    class="mono"
+                    style={`font-size:11px;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:${
+                      INDEX_STATUS_LABEL[task.indexStatus]?.color ?? 'var(--muted)'
+                    }`}
+                  >
+                    {INDEX_STATUS_LABEL[task.indexStatus]?.text ?? task.indexStatus}
+                  </span>
+                )}
+                {task.cited !== null && (
+                  <span
+                    class="mono"
+                    style={`font-size:11px;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:${
+                      task.cited ? '#15803d' : '#a16207'
+                    }`}
+                  >
+                    {task.cited ? 'cited: true' : 'cited: false'}
+                  </span>
+                )}
+                {task.state === 'failed' && (
+                  <span
+                    style={`${ERR};max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap`}
+                    title={task.error}
+                  >
+                    {task.error}
+                  </span>
+                )}
+                {task.state === 'failed' && (
+                  <button style={BTN} onClick={() => void retryVerify(task.contentId)} disabled={verifyRunning}>
+                    重试
+                  </button>
+                )}
+                {task.state === 'ok' && task.warnings.length > 0 && (
+                  <span style={HINT} title={task.warnings.join('；')}>
+                    {task.warnings.length} 条提醒
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
     </div>
   );
 }

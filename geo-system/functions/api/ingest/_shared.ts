@@ -30,8 +30,13 @@ import type { ModuleKey } from '../../../src/lib/schemas.ts';
 /** V2 ingest 环境变量 = V1 API 环境变量（DB / GEO_WRITE_TOKEN）+ LLM 环境变量（AI_*） */
 export type IngestEnv = ApiContext['env'] & AiEnv & { AI_FANOUT_BUDGET_MS?: string };
 
-/** V2 入库闭环模块（indexations 暂不写，见批次 1 范围拍板） */
-export const INGEST_MODULES = ['entities', 'evidences', 'contents', 'demands', 'intents'] as const;
+/**
+ * 入库模块白名单：V2 五模块 + V3 收录 / 引用检测两模块。
+ * ID 前缀取自 src/lib/validate-rules.ts 的 RULES（indexations=idx / citations=cit）。
+ */
+export const INGEST_MODULES = [
+  'entities', 'evidences', 'contents', 'demands', 'intents', 'indexations', 'citations',
+] as const;
 export type IngestModule = (typeof INGEST_MODULES)[number];
 
 export const INGEST_LIMITS = {
@@ -456,4 +461,253 @@ export function upsertRecordStatement(db: D1Database, input: UpsertInput): D1Pre
       input.now,
       input.now,
     );
+}
+
+// ───────────────────────── V3 收录探测（状态码 / 响应头 / 结构化信号） ─────────────────────────
+
+export interface ProbeOk {
+  ok: true;
+  /** 终态 HTTP 状态码（非 2xx 同样按成功返回，由调用方判定收录状态） */
+  httpStatus: number;
+  finalUrl: string;
+  /** <meta name="robots" content> 原文 */
+  metaRobots: string;
+  /** 响应头 X-Robots-Tag 原文 */
+  xRobotsTag: string;
+  /** <link rel="canonical" href> 原文（可能为相对地址） */
+  canonical: string;
+  /** 页面 JSON-LD 声明的 @type 列表（去重，最多 12 条） */
+  jsonLdTypes: string[];
+  html: string;
+  bytes: number;
+}
+
+export interface ProbeErr {
+  ok: false;
+  code: string;
+  message: string;
+  /** 已知的 HTTP 状态码（网络层失败为 0） */
+  httpStatus: number;
+}
+
+export type ProbeResult = ProbeOk | ProbeErr;
+
+const probeFail = (code: string, message: string, httpStatus = 0): ProbeErr => ({
+  ok: false,
+  code,
+  message,
+  httpStatus,
+});
+
+const LINK_CANONICAL_RE = /<link\b[^>]*\brel\s*=\s*["'][^"']*canonical[^"']*["'][^>]*>/i;
+const HREF_IN_TAG_RE = /\bhref\s*=\s*["']([^"']+)["']/i;
+
+function canonicalOf(html: string): string {
+  const tag = LINK_CANONICAL_RE.exec(html);
+  if (tag === null) return '';
+  const href = HREF_IN_TAG_RE.exec(tag[0]);
+  return href === null ? '' : decodeEntities(href[1]).trim();
+}
+
+const JSONLD_BLOCK_RE = /<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+const JSONLD_TYPE_RE = /"@type"\s*:\s*(?:"([^"]+)"|\[([^\]]*)\])/gi;
+
+/** 抽取页面 JSON-LD 的 @type 列表（只做存在性 / 类型识别，不做 schema.org 语义校验） */
+function jsonLdTypesOf(html: string): string[] {
+  const out: string[] = [];
+  JSONLD_BLOCK_RE.lastIndex = 0;
+  let block: RegExpExecArray | null = JSONLD_BLOCK_RE.exec(html);
+  while (block !== null) {
+    const body = block[1] ?? '';
+    JSONLD_TYPE_RE.lastIndex = 0;
+    let type: RegExpExecArray | null = JSONLD_TYPE_RE.exec(body);
+    while (type !== null) {
+      const raw = type[1] ?? type[2] ?? '';
+      for (const part of raw.split(',')) {
+        const name = part.replace(/["'\s]/g, '');
+        if (name === '') continue;
+        if (!out.includes(name)) out.push(name);
+        if (out.length >= 12) return out;
+      }
+      type = JSONLD_TYPE_RE.exec(body);
+    }
+    block = JSONLD_BLOCK_RE.exec(html);
+  }
+  return out;
+}
+
+/**
+ * V3 探测抓取：与 fetchText 同口径（逐跳 checkHost / ≤3 跳 / 超时与体积上限），
+ * 但**不因非 2xx 判失败**，而是把终态状态码与响应头一并交回调用方判定收录状态。
+ */
+export async function fetchProbe(
+  input: string,
+  opts?: { timeoutMs?: number; maxBytes?: number },
+): Promise<ProbeResult> {
+  const timeoutMs = opts?.timeoutMs ?? INGEST_LIMITS.textTimeoutMs;
+  const maxBytes = opts?.maxBytes ?? INGEST_LIMITS.textMaxBytes;
+  const accept = 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5';
+  let current = input;
+  for (let hop = 0; hop <= INGEST_LIMITS.textMaxRedirects; hop += 1) {
+    let parsed: URL;
+    try {
+      parsed = new URL(current);
+    } catch {
+      return probeFail('URL_INVALID', `URL 非法：${current}`);
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return probeFail('URL_INVALID', `只允许 http(s)：${parsed.protocol}`);
+    }
+    const hostErr = checkHost(parsed.hostname);
+    if (hostErr !== null) return probeFail('HTTP_BLOCKED', hostErr);
+
+    let response: Response;
+    try {
+      response = await fetch(current, {
+        method: 'GET',
+        redirect: 'manual',
+        headers: { 'user-agent': INGEST_UA, accept },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return probeFail('HTTP_TIMEOUT', `探测失败：${message}`);
+    }
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location');
+      if (location === null || location === '') {
+        return probeFail('HTTP_STATUS', `重定向缺少 Location（HTTP ${response.status}）`, response.status);
+      }
+      if (hop === INGEST_LIMITS.textMaxRedirects) {
+        return probeFail('HTTP_TOO_MANY_REDIRECTS', `重定向超过 ${INGEST_LIMITS.textMaxRedirects} 跳`, response.status);
+      }
+      try {
+        current = new URL(location, current).toString();
+      } catch {
+        return probeFail('URL_INVALID', `重定向地址非法：${location}`, response.status);
+      }
+      continue;
+    }
+
+    const read = await readCapped(response, maxBytes);
+    if (!read.ok) return probeFail(read.code, read.message, response.status);
+    const html = read.text;
+    return {
+      ok: true,
+      httpStatus: response.status,
+      finalUrl: current,
+      metaRobots: metaContent(html, 'robots'),
+      xRobotsTag: response.headers.get('x-robots-tag') ?? '',
+      canonical: canonicalOf(html),
+      jsonLdTypes: jsonLdTypesOf(html),
+      html,
+      bytes: read.bytes,
+    };
+  }
+  return probeFail('HTTP_TOO_MANY_REDIRECTS', `重定向超过 ${INGEST_LIMITS.textMaxRedirects} 跳`);
+}
+
+// ───────────────────────── robots.txt 解析与 AI 爬虫放行判定 ─────────────────────────
+
+/** 检测范围固定的主流 AI / 搜索爬虫（保持每次检测口径一致） */
+export const AI_CRAWLER_BOTS = ['GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'PerplexityBot', 'Googlebot'] as const;
+
+export interface RobotsRule {
+  allow: boolean;
+  path: string;
+}
+
+export interface RobotsGroup {
+  agents: string[];
+  rules: RobotsRule[];
+}
+
+/** robots.txt 分组解析：连续的 user-agent 行合并为一组；仅保留 allow / disallow 规则 */
+export function parseRobotsTxt(text: string): RobotsGroup[] {
+  const groups: RobotsGroup[] = [];
+  let current: RobotsGroup | null = null;
+  let expectAgent = true;
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.replace(/#.*$/, '').trim();
+    if (line === '') continue;
+    const sep = line.indexOf(':');
+    if (sep <= 0) continue;
+    const key = line.slice(0, sep).trim().toLowerCase();
+    const value = line.slice(sep + 1).trim();
+    if (key === 'user-agent') {
+      if (current === null || !expectAgent) {
+        current = { agents: [], rules: [] };
+        groups.push(current);
+        expectAgent = true;
+      }
+      if (value !== '') current.agents.push(value.toLowerCase());
+      continue;
+    }
+    if (key === 'allow' || key === 'disallow') {
+      if (current === null) {
+        current = { agents: ['*'], rules: [] };
+        groups.push(current);
+      }
+      expectAgent = false;
+      // Disallow 空值 = 不限制任何路径，忽略该条
+      if (value === '') continue;
+      current.rules.push({ allow: key === 'allow', path: value });
+    }
+  }
+  return groups;
+}
+
+/** 规则路径 → 正则：保留 * 通配与结尾 $ 锚定，其余字符转义 */
+const ruleToRegExp = (rulePath: string): RegExp => {
+  const anchored = rulePath.endsWith('$');
+  const body = anchored ? rulePath.slice(0, -1) : rulePath;
+  const escaped = body
+    .split('*')
+    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('.*');
+  return new RegExp(`^${escaped}${anchored ? '$' : ''}`);
+};
+
+export interface CrawlerVerdict {
+  bot: string;
+  allowed: boolean;
+  rule: string;
+}
+
+/**
+ * robots.txt 放行判定（Google 口径简化版）：
+ * 组选择 精确 user-agent 优先、无精确匹配则回退 `*` 组；组内取最长匹配规则，同长度 Allow 优先。
+ * robotsTxt 传 null 表示不可读，按标准语义默认全放行。
+ */
+export function checkAiCrawlers(
+  robotsTxt: string | null,
+  path: string,
+  bots: readonly string[] = AI_CRAWLER_BOTS,
+): CrawlerVerdict[] {
+  if (robotsTxt === null) {
+    return bots.map((bot) => ({ bot, allowed: true, rule: 'robots.txt 不可读，按默认放行处理' }));
+  }
+  const groups = parseRobotsTxt(robotsTxt);
+  const target = path === '' ? '/' : path;
+  return bots.map((bot) => {
+    const name = bot.toLowerCase();
+    const exact = groups.filter((group) =>
+      group.agents.some((agent) => agent.replace(/\/.*$/, '') === name),
+    );
+    const pool = exact.length > 0 ? exact : groups.filter((group) => group.agents.includes('*'));
+    let best: RobotsRule | null = null;
+    for (const group of pool) {
+      for (const rule of group.rules) {
+        if (!ruleToRegExp(rule.path).test(target)) continue;
+        const better =
+          best === null ||
+          rule.path.length > best.path.length ||
+          (rule.path.length === best.path.length && rule.allow && !best.allow);
+        if (better) best = rule;
+      }
+    }
+    if (best === null) return { bot, allowed: true, rule: '无匹配规则（默认放行）' };
+    return { bot, allowed: best.allow, rule: `${best.allow ? 'Allow' : 'Disallow'}: ${best.path}` };
+  });
 }
