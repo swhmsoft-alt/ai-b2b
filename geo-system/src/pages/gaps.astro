@@ -4,6 +4,7 @@ import gapsRaw from '../generated/gaps.json';
 import { MODULES } from '../lib/modules';
 import { getModuleEntries, type Row } from '../lib/loader';
 import { BREAKPOINT_LABELS, detectBreakpoints, scoreEvidences } from '../lib/geo-algorithms';
+import LiveValidation from '../components/LiveValidation.tsx';
 
 interface Issue {
   level: string;
@@ -47,6 +48,7 @@ const grouped = Object.entries(
 <Dashboard title="断点与校验报告">
   <div class="crumb"><a href="/">链路总览</a> / 断点与校验报告</div>
   <h1>断点与校验报告</h1>
+  <LiveValidation client:load variant="gaps" />
   <p class="meta">
     由 <code>scripts/validate.mjs</code> 生成于 {gaps.generatedAt} · 记录 {gaps.totals.records} 条（演示
     {gaps.totals.fixture} / 真实 {gaps.totals.real}）· 错误 {gaps.totals.errors} · 警告 {gaps.totals.warnings}

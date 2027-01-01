@@ -1,0 +1,27 @@
+---
+/**
+ * 真实记录详情静态壳页（批次 3：覆盖全部 12 模块）。
+ * 路由方案 A（零冲突）：/m/<module>/detail/?id=<recordId>&p=<projectId>；
+ * 演示数据仍走原有 /m/<module>/<id>/ 静态详情页，本页不覆盖任何演示路径。
+ */
+import Dashboard from '../../../../layouts/Dashboard.astro';
+import RecordDetail from '../../../../components/RecordDetail.tsx';
+import { MODULES, MODULE_COPY } from '../../../../lib/modules';
+import '../../../../styles/detail.css';
+
+export function getStaticPaths() {
+  return Object.keys(MODULES).map((key) => ({ params: { module: key } }));
+}
+
+const moduleKey = Astro.params.module as string;
+const mod = MODULES[moduleKey];
+const copy = MODULE_COPY[moduleKey];
+---
+
+<Dashboard title={`${mod.label} · 记录详情`}>
+  <div class="crumb">
+    <a href="/">链路总览</a> / <a href={`/m/${moduleKey}/`}>{copy?.title ?? mod.label}</a> / 真实记录
+  </div>
+
+  <RecordDetail client:load moduleKey={moduleKey} />
+</Dashboard>

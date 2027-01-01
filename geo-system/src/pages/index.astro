@@ -9,6 +9,7 @@ import { countCitations, scoreEvidences } from '../lib/geo-algorithms';
 import { scopeRows } from '../lib/dataset';
 import gapsRaw from '../generated/gaps.json';
 import '../styles/home.css';
+import LiveValidation from '../components/LiveValidation.tsx';
 
 interface GapsLite {
   totals: { records: number; fixture: number; real: number; errors: number; warnings: number };
@@ -167,6 +168,8 @@ const badgeOf = (m: { count: number; warnings: number }) =>
       <div class="kpi-note">版权 · 隐私 · 时效 · 风险复核</div>
     </div>
   </div>
+
+  <LiveValidation client:load variant="kpi" />
 
   <p class="meta dev-only" style="margin-top:10px">
     已注册模块 {stats.length} 个 · 统计口径 {scopeInfo.mode === 'real' ? '仅真实数据' : '演示沙盘'} · 记录 {scopedTotal} 条（真实

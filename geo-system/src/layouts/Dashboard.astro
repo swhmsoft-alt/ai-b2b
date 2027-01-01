@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import ProjectBar from '../components/ProjectBar.tsx';
 
 interface Props {
   title: string;
@@ -66,6 +67,7 @@ const diagnoseHref = isHome ? '#diagnose' : '/#diagnose';
     </header>
 
     <main class="wrap">
+      <ProjectBar client:load />
       <slot />
     </main>
 

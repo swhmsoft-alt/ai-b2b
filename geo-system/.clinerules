@@ -1,0 +1,12 @@
+## GEO-System 开发执行约束
+
+1. 严格按批次执行：当前会话只执行【批次 1 · 基础设施】，严禁跨入批次 2（`demands` 金丝雀需用户显式放行）。
+2. Windows PowerShell 禁令：
+   - 严禁使用 `rm`、`&&` 或 `Get-Content | Set-Content`（会破坏 UTF-8 中文编码）。
+   - 删文件统一用 `Remove-Item -Path <路径> -Force -ErrorAction SilentlyContinue`，删完禁止调用 read_files 验证。
+   - 长命令输出重定向到临时文件 `> $env:TEMP\out.txt 2>&1` 后再读取。
+3. 验证闭环：批次 1 写完代码后，必须运行 `npm run check`、`npm run build`、`npx wrangler d1 migrations apply DB --local`、`npx wrangler pages dev dist`，确认零报错，再输出变更清单并停止。
+4. 边界红线：
+   - `src/lib/schemas.ts` 只允许 `import { z } from 'zod'`，禁止 `astro/zod` 与 `astro:content`。
+   - `DELETE /api/projects/:id` 必须用 `env.DB.batch([...])` 显式先删 `module_records` 再删 `projects`，不依赖 `ON DELETE CASCADE`，不使用 `PRAGMA`。
+   - 不改 Astro 框架、不加 adapter、不改 `data/` 演示数据、不动 ECS / DAG / ACVI 算法、不创建生产 D1、不部署。

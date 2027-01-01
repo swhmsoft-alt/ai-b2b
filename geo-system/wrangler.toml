@@ -1,7 +1,17 @@
 # geo-system：Cloudflare Pages 项目
-# 主站为纯静态（dist）；仅 /on-page-seo-tools/ 的 POST 由 functions/ 下的 Pages Function 处理
-# （Workers 运行时，需 nodejs_compat 供 cheerio / Buffer 使用）。GET 仍由静态资源提供。
+# 主站为纯静态（dist）；/on-page-seo-tools/ 的 POST 与 /api/** 由 functions/ 下的 Pages Function 处理
+# （Workers 运行时，需 nodejs_compat 供 cheerio / Buffer 使用）。其余 GET 仍由静态资源提供。
 name = "geo-system"
 pages_build_output_dir = "./dist"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
+
+# D1：真实项目数据（projects / module_records），见 migrations/0001_init.sql
+# binding 名固定为 DB，functions/api/** 通过 context.env.DB 访问。
+# database_id 需先执行 `wrangler d1 create geo-system-db` 后回填真实值（生产必需）；
+# 本地验证（`wrangler d1 migrations apply DB --local`、`wrangler pages dev`）可使用下方占位值。
+[[d1_databases]]
+binding = "DB"
+database_name = "geo-system-db"
+database_id = "22af8aa2-d1a3-40d2-8cba-cea4181737ee"
+migrations_dir = "migrations"
