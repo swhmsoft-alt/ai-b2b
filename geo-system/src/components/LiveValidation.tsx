@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { onProjectChange, readProjectId } from '../lib/project-context';
+import { onProjectChange, onRecordsChange, readProjectId } from '../lib/project-context';
 import { BREAKPOINT_LABELS } from '../lib/geo-algorithms';
 
 /**
@@ -76,10 +76,16 @@ export default function LiveValidation({ variant = 'kpi' }: LiveValidationProps)
   const [data, setData] = useState<ValidateData | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [error, setError] = useState('');
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     setProjectId(readProjectId());
-    return onProjectChange((id) => setProjectId(id));
+    const offProject = onProjectChange((id) => setProjectId(id));
+    const offRecords = onRecordsChange(() => setTick((t) => t + 1));
+    return () => {
+      offProject();
+      offRecords();
+    };
   }, []);
 
   useEffect(() => {
@@ -112,7 +118,7 @@ export default function LiveValidation({ variant = 'kpi' }: LiveValidationProps)
     return () => {
       cancelled = true;
     };
-  }, [projectId]);
+  }, [projectId, tick]);
 
   if (!projectId) {
     return (

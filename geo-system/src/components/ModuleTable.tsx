@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import RecordForm from './RecordForm.tsx';
-import { onProjectChange, readProjectId, readWriteToken } from '../lib/project-context';
+import { onProjectChange, onRecordsChange, readProjectId, readWriteToken } from '../lib/project-context';
 
 export interface ColumnDef {
   key: string;
@@ -117,6 +117,14 @@ export default function ModuleTable({ moduleKey, rows, columns }: Props) {
   useEffect(() => {
     void load(projectId);
   }, [load, projectId]);
+
+  /** 自动导入等批量写入完成后重新拉取本模块列表 */
+  useEffect(() => {
+    if (!apiEnabled) return;
+    return onRecordsChange(() => {
+      void load(readProjectId());
+    });
+  }, [apiEnabled, load]);
 
   const removeRecord = async (id: string): Promise<void> => {
     setOpError('');

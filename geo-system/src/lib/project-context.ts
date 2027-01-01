@@ -74,3 +74,23 @@ export const onProjectChange = (handler: (projectId: string) => void): (() => vo
   window.addEventListener(PROJECT_EVENT, listener);
   return () => window.removeEventListener(PROJECT_EVENT, listener);
 };
+
+export const RECORDS_EVENT = 'geo:records-change';
+
+/** 广播「项目记录已变更」（自动导入 / 批量写入完成后调用，触发 KPI 与模块列表重新拉取） */
+export const notifyRecordsChange = (projectId?: string): void => {
+  if (typeof window === 'undefined') return;
+  const id = (projectId ?? readProjectId()).trim();
+  window.dispatchEvent(new CustomEvent(RECORDS_EVENT, { detail: { projectId: id } }));
+};
+
+/** 监听记录变更，返回解绑函数 */
+export const onRecordsChange = (handler: (projectId: string) => void): (() => void) => {
+  if (typeof window === 'undefined') return () => {};
+  const listener = (event: Event): void => {
+    const detail = (event as CustomEvent<{ projectId?: string }>).detail;
+    handler(String(detail?.projectId ?? ''));
+  };
+  window.addEventListener(RECORDS_EVENT, listener);
+  return () => window.removeEventListener(RECORDS_EVENT, listener);
+};

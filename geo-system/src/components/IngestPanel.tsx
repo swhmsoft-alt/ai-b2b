@@ -1,0 +1,650 @@
+import { useRef, useState } from 'preact/hooks';
+import { notifyRecordsChange, readWriteToken, setProjectId } from '../lib/project-context';
+
+/**
+ * 域名自动导入面板（V2 批次 2）：
+ * 输入域名 / URL → POST /api/ingest/discover 探测站点画像与待抓取 URL 清单 →
+ * 前端并发队列（2~3 并发 + 单页超时）逐个 POST /api/ingest/extract-page 入库五模块 →
+ * 实时总进度 / 单页状态（排队 / 进行中 / 成功 / 失败 + 单页重试）/ 累计入库记录数，
+ * 全部跑完或点击「完成」后广播切换 / 刷新事件，首页 KPI 与各模块列表立刻可见新数据。
+ */
+
+export interface IngestPanelProps {
+  /** 当前选中项目 id（空字符串 = 尚未选择项目） */
+  currentProjectId: string;
+  /** 新建项目并激活后的回调（父级重新拉项目列表并切换到该 id） */
+  onProjectActivated?: (projectId: string) => void;
+  /** 收起面板 */
+  onClose?: () => void;
+}
+
+interface UrlItem {
+  url: string;
+  kind: 'core' | 'other';
+  depth: number;
+}
+
+interface SiteProfile {
+  name: string;
+  websiteUrl: string;
+  brandName: string;
+  businessDescription: string;
+  targetMarkets: string;
+  targetCustomers: string;
+  lang: string;
+}
+
+interface DiscoverResult {
+  origin: string;
+  source: string;
+  truncated: boolean;
+  total: number;
+  coreCount: number;
+  urls: UrlItem[];
+  profile: SiteProfile;
+}
+
+interface Counts {
+  entities: number;
+  evidences: number;
+  contents: number;
+  demands: number;
+  intents: number;
+}
+
+type PageState = 'idle' | 'queued' | 'running' | 'ok' | 'failed';
+
+interface PageTask extends UrlItem {
+  selected: boolean;
+  state: PageState;
+  error: string;
+  warnings: string[];
+}
+
+interface ProjectDraft {
+  name: string;
+  websiteUrl: string;
+  brandName: string;
+  businessDescription: string;
+  targetMarkets: string;
+  targetCustomers: string;
+}
+
+const EMPTY_COUNTS: Counts = { entities: 0, evidences: 0, contents: 0, demands: 0, intents: 0 };
+
+const COUNT_KEYS: { key: keyof Counts; label: string }[] = [
+  { key: 'entities', label: 'entities 实体' },
+  { key: 'evidences', label: 'evidences 事实' },
+  { key: 'contents', label: 'contents 内容' },
+  { key: 'demands', label: 'demands 需求' },
+  { key: 'intents', label: 'intents 意图' },
+];
+
+const STATE_LABEL: Record<PageState, { text: string; color: string }> = {
+  idle: { text: '待抓取', color: 'var(--muted)' },
+  queued: { text: '排队中', color: 'var(--muted)' },
+  running: { text: '进行中', color: '#0f766e' },
+  ok: { text: '成功', color: '#15803d' },
+  failed: { text: '失败', color: '#991b1b' },
+};
+
+const SOURCE_LABEL: Record<string, string> = {
+  sitemap: 'sitemap.xml',
+  'sitemap-index': 'sitemap-index',
+  'homepage-links': '首页站内链接',
+};
+
+const BTN =
+  'padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit;font:inherit;font-size:13px;cursor:pointer';
+const BTN_PRIMARY =
+  'padding:6px 10px;border:1px solid var(--accent);border-radius:8px;background:var(--accent-strong,#0f766e);color:#fff;font:inherit;font-size:13px;cursor:pointer';
+const FIELD =
+  'padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit;font:inherit;font-size:13px;min-width:150px';
+const LABEL_STYLE = 'display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)';
+const HINT = 'font-size:12px;color:var(--muted)';
+const ERR = 'font-size:12px;color:#991b1b';
+const PANEL_STYLE =
+  'border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:12px';
+const ROW_STYLE = 'display:flex;flex-wrap:wrap;gap:10px;align-items:center';
+const CARD_STYLE = 'display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))';
+const STAT_STYLE =
+  'display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)';
+
+export default function IngestPanel({ currentProjectId, onProjectActivated, onClose }: IngestPanelProps) {
+  const [site, setSite] = useState('');
+  const [discovering, setDiscovering] = useState(false);
+  const [discoverError, setDiscoverError] = useState('');
+  const [result, setResult] = useState<DiscoverResult | null>(null);
+  const [tasks, setTasks] = useState<PageTask[]>([]);
+  const [projectMode, setProjectMode] = useState<'current' | 'create'>('current');
+  const [draft, setDraft] = useState<ProjectDraft>({
+    name: '',
+    websiteUrl: '',
+    brandName: '',
+    businessDescription: '',
+    targetMarkets: '',
+    targetCustomers: '',
+  });
+  const [concurrency, setConcurrency] = useState(2);
+  const [timeoutSec, setTimeoutSec] = useState(120);
+  const [running, setRunning] = useState(false);
+  const [runError, setRunError] = useState('');
+  const [totals, setTotals] = useState<Counts>({ ...EMPTY_COUNTS });
+  const [activeProjectId, setActiveProjectId] = useState('');
+  const [notice, setNotice] = useState('');
+  const stopRef = useRef(false);
+
+  const selectedCount = tasks.filter((task) => task.selected).length;
+  const doneCount = tasks.filter((task) => task.selected && (task.state === 'ok' || task.state === 'failed')).length;
+  const okCount = tasks.filter((task) => task.state === 'ok').length;
+  const failedCount = tasks.filter((task) => task.state === 'failed').length;
+  const progress = selectedCount === 0 ? 0 : Math.round((doneCount / selectedCount) * 100);
+  const totalSum = COUNT_KEYS.reduce((sum, item) => sum + totals[item.key], 0);
+
+  const setDraftField = (key: keyof ProjectDraft, value: string): void => {
+    setDraft((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const toggle = (url: string, checked: boolean): void => {
+    if (running) return;
+    setTasks((prev) => prev.map((task) => (task.url === url ? { ...task, selected: checked } : task)));
+  };
+
+  const selectBy = (predicate: (task: PageTask) => boolean): void => {
+    if (running) return;
+    setTasks((prev) => prev.map((task) => ({ ...task, selected: predicate(task) })));
+  };
+
+  /** 带单页超时的 JSON POST（写接口统一携带 x-geo-token） */
+  async function postJson<T>(url: string, body: unknown, timeoutMs: number): Promise<T> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-geo-token': readWriteToken() },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!res.ok || data.ok !== true) {
+        const details = Array.isArray(data.details)
+          ? (data.details as { path?: string; message?: string }[])
+              .map((item) => `${item.path ?? ''}${item.message ?? ''}`)
+              .join('；')
+          : '';
+        throw new Error(`${String(data.error ?? `HTTP ${res.status}`)}${details ? `（${details}）` : ''}`);
+      }
+      return data as unknown as T;
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw new Error(`请求超时（${Math.round(timeoutMs / 1000)}s）`);
+      }
+      throw err instanceof Error ? err : new Error(String(err));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  const discover = async (): Promise<void> => {
+    const value = site.trim();
+    if (value === '') {
+      setDiscoverError('请输入域名或完整 URL');
+      return;
+    }
+    setDiscovering(true);
+    setDiscoverError('');
+    setRunError('');
+    setNotice('');
+    try {
+      const data = await postJson<DiscoverResult>('/api/ingest/discover', { site: value }, 60_000);
+      const urls = data.urls ?? [];
+      setResult({
+        origin: data.origin,
+        source: data.source,
+        truncated: data.truncated === true,
+        total: data.total ?? urls.length,
+        coreCount: data.coreCount ?? 0,
+        urls,
+        profile: data.profile,
+      });
+      setTasks(
+        urls.map((item) => ({
+          url: item.url,
+          kind: item.kind,
+          depth: item.depth,
+          selected: item.kind === 'core',
+          state: 'idle' as PageState,
+          error: '',
+          warnings: [],
+        })),
+      );
+      setTotals({ ...EMPTY_COUNTS });
+      setActiveProjectId('');
+      setDraft({
+        name: data.profile?.name ?? '',
+        websiteUrl: data.profile?.websiteUrl ?? data.origin ?? '',
+        brandName: data.profile?.brandName ?? '',
+        businessDescription: data.profile?.businessDescription ?? '',
+        targetMarkets: data.profile?.targetMarkets ?? '',
+        targetCustomers: data.profile?.targetCustomers ?? '',
+      });
+      setProjectMode(currentProjectId ? 'current' : 'create');
+    } catch (err) {
+      setDiscoverError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setDiscovering(false);
+    }
+  };
+
+  const ensureProject = async (): Promise<string> => {
+    if (projectMode === 'current') {
+      if (!currentProjectId) throw new Error('当前未选中项目：请先在上方选择项目，或改用「用站点画像新建项目」');
+      return currentProjectId;
+    }
+    if (draft.name.trim() === '') throw new Error('新建项目需要填写项目名称');
+    const data = await postJson<{ project?: { id?: string; name?: string } }>(
+      '/api/projects',
+      { ...draft, status: 'active' },
+      30_000,
+    );
+    const id = String(data.project?.id ?? '');
+    if (id === '') throw new Error('新建项目未返回 id');
+    setActiveProjectId(id);
+    setProjectId(id);
+    onProjectActivated?.(id);
+    setNotice(`已新建项目并切换：${data.project?.name ?? id}`);
+    return id;
+  };
+
+  const runPage = async (pid: string, url: string): Promise<void> => {
+    setTasks((prev) => prev.map((task) => (task.url === url ? { ...task, state: 'running', error: '' } : task)));
+    try {
+      const data = await postJson<{ counts?: Partial<Counts>; warnings?: string[] }>(
+        '/api/ingest/extract-page',
+        { projectId: pid, url },
+        timeoutSec * 1000,
+      );
+      const counts = data.counts ?? {};
+      setTotals((prev) => ({
+        entities: prev.entities + (counts.entities ?? 0),
+        evidences: prev.evidences + (counts.evidences ?? 0),
+        contents: prev.contents + (counts.contents ?? 0),
+        demands: prev.demands + (counts.demands ?? 0),
+        intents: prev.intents + (counts.intents ?? 0),
+      }));
+      setTasks((prev) =>
+        prev.map((task) =>
+          task.url === url ? { ...task, state: 'ok', error: '', warnings: data.warnings ?? [] } : task,
+        ),
+      );
+    } catch (err) {
+      setTasks((prev) =>
+        prev.map((task) =>
+          task.url === url
+            ? { ...task, state: 'failed', error: err instanceof Error ? err.message : String(err) }
+            : task,
+        ),
+      );
+    }
+  };
+
+  /** 广播项目切换 + 记录变更：首页 KPI 与各模块列表立即重新拉取 */
+  const refresh = (pid: string): void => {
+    if (pid === '') return;
+    setProjectId(pid);
+    notifyRecordsChange(pid);
+  };
+
+  const start = async (): Promise<void> => {
+    if (running || result === null) return;
+    const picked = tasks.filter((task) => task.selected).map((task) => task.url);
+    if (picked.length === 0) {
+      setRunError('请至少勾选 1 个待抓取 URL');
+      return;
+    }
+    setRunError('');
+    setNotice('');
+    setRunning(true);
+    stopRef.current = false;
+    let pid = '';
+    try {
+      pid = await ensureProject();
+      setActiveProjectId(pid);
+      setTasks((prev) =>
+        prev.map((task) =>
+          picked.includes(task.url)
+            ? { ...task, state: 'queued' as PageState, error: '', warnings: [] }
+            : task,
+        ),
+      );
+      const queue = [...picked];
+      let cursor = 0;
+      const worker = async (): Promise<void> => {
+        while (cursor < queue.length && !stopRef.current) {
+          const url = queue[cursor] ?? '';
+          cursor += 1;
+          if (url === '') continue;
+          await runPage(pid, url);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.max(1, Math.min(concurrency, queue.length)) }, () => worker()));
+      setTasks((prev) =>
+        prev.map((task) => (task.state === 'queued' ? { ...task, state: 'idle' as PageState } : task)),
+      );
+    } catch (err) {
+      setRunError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setRunning(false);
+      stopRef.current = false;
+    }
+    if (pid !== '') refresh(pid);
+  };
+
+  const retry = async (url: string): Promise<void> => {
+    if (running) return;
+    const pid = activeProjectId || currentProjectId;
+    if (pid === '') {
+      setRunError('当前未选中项目，无法重试');
+      return;
+    }
+    setRunError('');
+    setRunning(true);
+    try {
+      await runPage(pid, url);
+    } finally {
+      setRunning(false);
+    }
+    refresh(pid);
+  };
+
+  const finish = (): void => {
+    const pid = activeProjectId || currentProjectId;
+    refresh(pid);
+    setNotice(pid === '' ? '未产生可刷新的项目数据' : `已广播刷新（项目 ${pid}）`);
+    onClose?.();
+  };
+
+  return (
+    <div style={PANEL_STYLE}>
+      <div style={ROW_STYLE}>
+        <span class="mono" style={HINT}>
+          域名自动导入
+        </span>
+        <input
+          style={FIELD}
+          placeholder="example.com 或 https://example.com/path"
+          value={site}
+          disabled={running || discovering}
+          onInput={(e) => setSite((e.currentTarget as HTMLInputElement).value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !running && !discovering) void discover();
+          }}
+        />
+        <button style={BTN_PRIMARY} onClick={() => void discover()} disabled={running || discovering}>
+          {discovering ? '探测中…' : '探测站点'}
+        </button>
+        <button
+          style={BTN}
+          onClick={() => {
+            stopRef.current = true;
+          }}
+          disabled={!running}
+        >
+          停止队列
+        </button>
+        <button style={BTN} onClick={finish}>
+          完成
+        </button>
+        <span style={HINT}>写入令牌取自项目条 x-geo-token</span>
+      </div>
+
+      {discoverError !== '' && <span style={ERR}>{discoverError}</span>}
+      {runError !== '' && <span style={ERR}>{runError}</span>}
+      {notice !== '' && <span style={HINT}>{notice}</span>}
+
+      {result === null && (
+        <p style={HINT}>
+          输入域名后点击「探测站点」：自动读取 sitemap.xml / 首页站内链接，生成站点画像与待抓取 URL 清单（默认全选核心页）。
+        </p>
+      )}
+
+      {result !== null && (
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style={CARD_STYLE}>
+            <div style={STAT_STYLE}>
+              <span style={HINT}>探测来源</span>
+              <b class="mono" style="font-size:13px">
+                {SOURCE_LABEL[result.source] ?? result.source}
+              </b>
+              <span style={HINT}>
+                共 {result.total} 条 · 核心页 {result.coreCount}
+                {result.truncated ? ' · 已按上限截断' : ''}
+              </span>
+            </div>
+            <div style={STAT_STYLE}>
+              <span style={HINT}>站点名称</span>
+              <b style="font-size:13px">{result.profile?.name || '—'}</b>
+              <span class="mono" style={HINT}>
+                {result.origin}
+              </span>
+            </div>
+            <div style={STAT_STYLE}>
+              <span style={HINT}>品牌 / 语言</span>
+              <b style="font-size:13px">{result.profile?.brandName || '—'}</b>
+              <span style={HINT}>语言：{result.profile?.lang || '未声明'}</span>
+            </div>
+            <div style={STAT_STYLE}>
+              <span style={HINT}>目标市场</span>
+              <b style="font-size:13px">{result.profile?.targetMarkets || '—'}</b>
+              <span style="font-size:12px;color:var(--muted);max-height:52px;overflow:hidden">
+                {result.profile?.businessDescription || '无 description 元信息'}
+              </span>
+            </div>
+          </div>
+          <div style={ROW_STYLE}>
+            <span class="mono" style={HINT}>
+              导入目标
+            </span>
+            <label style="display:flex;gap:6px;align-items:center;font-size:13px">
+              <input
+                type="radio"
+                checked={projectMode === 'current'}
+                disabled={running}
+                onChange={() => setProjectMode('current')}
+              />
+              导入到当前选中项目
+              <span class="mono" style={HINT}>
+                {currentProjectId || '（未选择）'}
+              </span>
+            </label>
+            <label style="display:flex;gap:6px;align-items:center;font-size:13px">
+              <input
+                type="radio"
+                checked={projectMode === 'create'}
+                disabled={running}
+                onChange={() => setProjectMode('create')}
+              />
+              用站点画像新建项目
+            </label>
+          </div>
+
+          {projectMode === 'create' && (
+            <div style={CARD_STYLE}>
+              <label style={LABEL_STYLE}>
+                项目名称 *
+                <input
+                  style={FIELD}
+                  value={draft.name}
+                  disabled={running}
+                  onInput={(e) => setDraftField('name', (e.currentTarget as HTMLInputElement).value)}
+                />
+              </label>
+              <label style={LABEL_STYLE}>
+                官网 URL
+                <input
+                  style={FIELD}
+                  value={draft.websiteUrl}
+                  disabled={running}
+                  onInput={(e) => setDraftField('websiteUrl', (e.currentTarget as HTMLInputElement).value)}
+                />
+              </label>
+              <label style={LABEL_STYLE}>
+                品牌名
+                <input
+                  style={FIELD}
+                  value={draft.brandName}
+                  disabled={running}
+                  onInput={(e) => setDraftField('brandName', (e.currentTarget as HTMLInputElement).value)}
+                />
+              </label>
+              <label style={LABEL_STYLE}>
+                目标市场
+                <input
+                  style={FIELD}
+                  value={draft.targetMarkets}
+                  disabled={running}
+                  onInput={(e) => setDraftField('targetMarkets', (e.currentTarget as HTMLInputElement).value)}
+                />
+              </label>
+              <label style={LABEL_STYLE}>
+                目标客户
+                <input
+                  style={FIELD}
+                  value={draft.targetCustomers}
+                  disabled={running}
+                  onInput={(e) => setDraftField('targetCustomers', (e.currentTarget as HTMLInputElement).value)}
+                />
+              </label>
+              <label style={`${LABEL_STYLE};grid-column:1 / -1`}>
+                业务说明
+                <textarea
+                  style={`${FIELD};min-height:56px`}
+                  value={draft.businessDescription}
+                  disabled={running}
+                  onInput={(e) => setDraftField('businessDescription', (e.currentTarget as HTMLTextAreaElement).value)}
+                />
+              </label>
+            </div>
+          )}
+
+          <div style={ROW_STYLE}>
+            <button style={BTN} onClick={() => selectBy((task) => task.kind === 'core')} disabled={running}>
+              仅核心页
+            </button>
+            <button style={BTN} onClick={() => selectBy(() => true)} disabled={running}>
+              全选
+            </button>
+            <button style={BTN} onClick={() => selectBy(() => false)} disabled={running}>
+              清空
+            </button>
+            <label style={LABEL_STYLE}>
+              并发数
+              <select
+                style={FIELD}
+                value={String(concurrency)}
+                disabled={running}
+                onChange={(e) => setConcurrency(Number.parseInt((e.currentTarget as HTMLSelectElement).value, 10))}
+              >
+                <option value="2">2</option>
+                <option value="3">3</option>
+              </select>
+            </label>
+            <label style={LABEL_STYLE}>
+              单页超时（秒）
+              <select
+                style={FIELD}
+                value={String(timeoutSec)}
+                disabled={running}
+                onChange={(e) => setTimeoutSec(Number.parseInt((e.currentTarget as HTMLSelectElement).value, 10))}
+              >
+                <option value="60">60</option>
+                <option value="120">120</option>
+                <option value="180">180</option>
+              </select>
+            </label>
+            <button style={BTN_PRIMARY} onClick={() => void start()} disabled={running || discovering || selectedCount === 0}>
+              {running ? '队列运行中…' : `开始抓取（${selectedCount} 页）`}
+            </button>
+            <span style={HINT}>
+              成功 {okCount} · 失败 {failedCount} · 已勾选 {selectedCount}/{tasks.length}
+            </span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="height:8px;border-radius:999px;background:var(--line);overflow:hidden">
+              <div
+                style={`height:100%;width:${progress}%;background:var(--accent-strong,#0f766e);transition:width .2s`}
+              />
+            </div>
+            <span style={HINT}>
+              总进度 {doneCount}/{selectedCount}（{progress}%）· 累计自动入库 {totalSum} 条
+            </span>
+          </div>
+
+          <div style={CARD_STYLE}>
+            {COUNT_KEYS.map((item) => (
+              <div style={STAT_STYLE}>
+                <span style={HINT}>{item.label}</span>
+                <b class="mono" style="font-size:18px">
+                  {totals[item.key]}
+                </b>
+              </div>
+            ))}
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px">
+            {tasks.map((task) => (
+              <div style="display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px">
+                <input
+                  type="checkbox"
+                  checked={task.selected}
+                  disabled={running || task.state === 'ok'}
+                  onChange={(e) => toggle(task.url, (e.currentTarget as HTMLInputElement).checked)}
+                />
+                <span
+                  class="mono"
+                  style={`font-size:11px;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:${
+                    task.kind === 'core' ? '#0f766e' : 'var(--muted)'
+                  }`}
+                >
+                  {task.kind}
+                </span>
+                <span
+                  class="mono"
+                  style="font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+                  title={task.url}
+                >
+                  {task.url}
+                </span>
+                <span style={`font-size:12px;color:${STATE_LABEL[task.state].color}`}>
+                  {STATE_LABEL[task.state].text}
+                </span>
+                {task.state === 'failed' && (
+                  <span
+                    style={`${ERR};max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap`}
+                    title={task.error}
+                  >
+                    {task.error}
+                  </span>
+                )}
+                {task.state === 'failed' && (
+                  <button style={BTN} onClick={() => void retry(task.url)} disabled={running}>
+                    重试
+                  </button>
+                )}
+                {task.state === 'ok' && task.warnings.length > 0 && (
+                  <span style={HINT} title={task.warnings.join('；')}>
+                    {task.warnings.length} 条提醒
+                  </span>
+                )}
+              </div>
+            ))}
+            {tasks.length === 0 && <span style={HINT}>该站点未发现可抓取 URL</span>}
+          </div>
+
+        </div>
+      )}
+    </div>
+  );
+}

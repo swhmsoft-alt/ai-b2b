@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { readProjectId, readWriteToken, setProjectId, setWriteToken } from '../lib/project-context';
+import IngestPanel from './IngestPanel.tsx';
 
 /** 顶部项目条：切换 / 新建 / 编辑 / 删除（二次确认）。批次 2 金丝雀范围，仅对接 /api/projects。 */
 
@@ -56,6 +57,7 @@ export default function ProjectBar() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [ingestOpen, setIngestOpen] = useState(false);
 
   const applyProject = (id: string): void => {
     setCurrent(id);
@@ -215,6 +217,9 @@ export default function ProjectBar() {
             </option>
           ))}
         </select>
+        <button style={BTN} onClick={() => setIngestOpen((open) => !open)} disabled={apiState === 'loading'}>
+          {ingestOpen ? '收起自动导入' : '域名自动导入'}
+        </button>
         <button style={BTN} onClick={openCreate} disabled={apiState !== 'ready'}>
           新建项目
         </button>
@@ -244,6 +249,14 @@ export default function ProjectBar() {
         {notice && <span style={HINT}>{notice}</span>}
         {error && <span style={ERR}>{error}</span>}
       </div>
+
+      {ingestOpen && (
+        <IngestPanel
+          currentProjectId={current}
+          onProjectActivated={(id) => void load(id)}
+          onClose={() => setIngestOpen(false)}
+        />
+      )}
 
       {confirmDelete && current && (
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid #fecaca;background:#fef2f2;color:#991b1b;border-radius:8px;padding:8px 12px;font-size:13px">
