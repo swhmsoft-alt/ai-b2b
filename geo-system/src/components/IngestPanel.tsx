@@ -13,6 +13,12 @@ import { notifyRecordsChange, readWriteToken, setProjectId } from '../lib/projec
  *   2) 收录与引用自动体检分区：GET /api/projects/:id/modules/contents 拉清单 →
  *      并发队列（2/3 + 单页超时 + 停止 + 失败单条重试）逐条 POST /api/ingest/verify-content，
  *      实时展示进度 / indexed|not_indexed|blocked 与 cited 徽标 / 提醒，结束广播刷新首页 KPI。
+ *
+ * V4 批次 2：
+ *   商业转化自动配置分区：复用 loadContents(pid) 拉 contents →
+ *   并发队列（2/3 + 单条超时 60/120/180s + 停止 + 失败单条重试）逐条 POST /api/ingest/generate-action
+ *   { projectId, contentId }，实时展示进度 / 已生成 / 跳过未引用 / 失败与每条 cta、landingUrl、SLA 24h 徽标，
+ *   结束或点击「完成」后 refresh(pid) 广播刷新首页 KPI 与模块列表。
  */
 
 export interface IngestPanelProps {
@@ -145,6 +151,41 @@ const INDEX_STATUS_LABEL: Record<string, { text: string; color: string }> = {
   blocked: { text: 'blocked', color: '#991b1b' },
 };
 
+/** V4 批次 2：商业转化自动配置（RFQ 承接动作）单条任务 */
+type ActionState = 'idle' | 'queued' | 'running' | 'ok' | 'failed';
+
+interface ActionTask {
+  contentId: string;
+  title: string;
+  url: string;
+  state: ActionState;
+  error: string;
+  /** 后端判定 citations 无 cited=true 引用 → 零写入跳过 */
+  skipped: boolean;
+  cta: string;
+  landingUrl: string;
+  slaHours: number;
+  warnings: string[];
+}
+
+interface GenerateActionResult {
+  ok: true;
+  contentId?: string;
+  cited?: boolean;
+  skipped?: boolean;
+  reason?: string;
+  action?: { id?: string; cta?: string; landingUrl?: string; slaHours?: number; event?: string };
+  warnings?: string[];
+}
+
+const ACTION_STATE_LABEL: Record<ActionState, { text: string; color: string }> = {
+  idle: { text: '待生成', color: 'var(--muted)' },
+  queued: { text: '排队中', color: 'var(--muted)' },
+  running: { text: '生成中', color: '#0f766e' },
+  ok: { text: '已完成', color: '#15803d' },
+  failed: { text: '失败', color: '#991b1b' },
+};
+
 const BTN =
   'padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit;font:inherit;font-size:13px;cursor:pointer';
 const BTN_PRIMARY =
@@ -194,6 +235,14 @@ export default function IngestPanel({ currentProjectId, onProjectActivated, onCl
   const [verifyError, setVerifyError] = useState('');
   const [verifyNotice, setVerifyNotice] = useState('');
   const verifyStopRef = useRef(false);
+  // V4 批次 2：商业转化自动配置队列（POST /api/ingest/generate-action）
+  const [actionTasks, setActionTasks] = useState<ActionTask[]>([]);
+  const [actionRunning, setActionRunning] = useState(false);
+  const [actionConcurrency, setActionConcurrency] = useState(2);
+  const [actionTimeoutSec, setActionTimeoutSec] = useState(120);
+  const [actionError, setActionError] = useState('');
+  const [actionNotice, setActionNotice] = useState('');
+  const actionStopRef = useRef(false);
 
   const selectedCount = tasks.filter((task) => task.selected).length;
   const doneCount = tasks.filter((task) => task.selected && (task.state === 'ok' || task.state === 'failed')).length;
@@ -210,6 +259,13 @@ export default function IngestPanel({ currentProjectId, onProjectActivated, onCl
   const blockedCount = verifyTasks.filter((task) => task.indexStatus === 'blocked').length;
   const citedCount = verifyTasks.filter((task) => task.cited === true).length;
   const verifyFailedCount = verifyTasks.filter((task) => task.state === 'failed').length;
+
+  const actionTotal = actionTasks.length;
+  const actionDone = actionTasks.filter((task) => task.state === 'ok' || task.state === 'failed').length;
+  const actionProgress = actionTotal === 0 ? 0 : Math.round((actionDone / actionTotal) * 100);
+  const generatedCount = actionTasks.filter((task) => task.state === 'ok' && !task.skipped).length;
+  const skippedCount = actionTasks.filter((task) => task.state === 'ok' && task.skipped).length;
+  const actionFailedCount = actionTasks.filter((task) => task.state === 'failed').length;
 
   const setDraftField = (key: keyof ProjectDraft, value: string): void => {
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -591,6 +647,133 @@ export default function IngestPanel({ currentProjectId, onProjectActivated, onCl
     }
     refresh(pid);
     setVerifyNotice(`已广播刷新（项目 ${pid}）`);
+  };
+
+  // ───────── V4 批次 2：商业转化自动配置队列（RFQ 承接动作） ─────────
+
+  /** 单条内容生成 RFQ 承接动作：POST /api/ingest/generate-action { projectId, contentId } */
+  const runGenerateAction = async (pid: string, contentId: string): Promise<void> => {
+    setActionTasks((prev) =>
+      prev.map((task) => (task.contentId === contentId ? { ...task, state: 'running', error: '' } : task)),
+    );
+    try {
+      const data = await postJson<GenerateActionResult>(
+        '/api/ingest/generate-action',
+        { projectId: pid, contentId },
+        actionTimeoutSec * 1000,
+      );
+      const skipped = data.skipped === true;
+      setActionTasks((prev) =>
+        prev.map((task) =>
+          task.contentId === contentId
+            ? {
+                ...task,
+                state: 'ok',
+                error: '',
+                skipped,
+                cta: String(data.action?.cta ?? ''),
+                landingUrl: String(data.action?.landingUrl ?? ''),
+                slaHours: Number(data.action?.slaHours ?? 0) || 24,
+                warnings: data.warnings ?? [],
+              }
+            : task,
+        ),
+      );
+    } catch (err) {
+      setActionTasks((prev) =>
+        prev.map((task) =>
+          task.contentId === contentId
+            ? { ...task, state: 'failed', error: err instanceof Error ? err.message : String(err) }
+            : task,
+        ),
+      );
+    }
+  };
+
+  /** 一键生成全部内容：复用 loadContents(pid) → 并发队列（2/3）+ 单条超时 + 可停止 */
+  const startGenerateActions = async (): Promise<void> => {
+    if (actionRunning) return;
+    const pid = activeProjectId || currentProjectId;
+    if (pid === '') {
+      setActionError('当前未选中项目：请先在上方选择项目');
+      return;
+    }
+    setActionError('');
+    setActionNotice('');
+    setActionRunning(true);
+    actionStopRef.current = false;
+    try {
+      const loaded = await loadContents(pid);
+      if (loaded.length === 0) {
+        setActionTasks([]);
+        setActionError('当前项目 contents 为空：请先抓取站点内容');
+        return;
+      }
+      setActionTasks(
+        loaded.map((task) => ({
+          contentId: task.contentId,
+          title: task.title,
+          url: task.url,
+          state: 'queued' as ActionState,
+          error: '',
+          skipped: false,
+          cta: '',
+          landingUrl: '',
+          slaHours: 0,
+          warnings: [],
+        })),
+      );
+      const queue = loaded.map((task) => task.contentId);
+      let cursor = 0;
+      const worker = async (): Promise<void> => {
+        while (cursor < queue.length && !actionStopRef.current) {
+          const contentId = queue[cursor] ?? '';
+          cursor += 1;
+          if (contentId === '') continue;
+          await runGenerateAction(pid, contentId);
+        }
+      };
+      await Promise.all(
+        Array.from({ length: Math.max(1, Math.min(actionConcurrency, queue.length)) }, () => worker()),
+      );
+      setActionTasks((prev) =>
+        prev.map((task) => (task.state === 'queued' ? { ...task, state: 'idle' as ActionState } : task)),
+      );
+      setActionNotice(`RFQ 承接配置队列已完成（项目 ${pid}）`);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setActionRunning(false);
+      actionStopRef.current = false;
+    }
+    refresh(pid);
+  };
+
+  const retryGenerateAction = async (contentId: string): Promise<void> => {
+    if (actionRunning) return;
+    const pid = activeProjectId || currentProjectId;
+    if (pid === '') {
+      setActionError('当前未选中项目，无法重试');
+      return;
+    }
+    setActionError('');
+    setActionRunning(true);
+    try {
+      await runGenerateAction(pid, contentId);
+    } finally {
+      setActionRunning(false);
+    }
+    refresh(pid);
+  };
+
+  const finishGenerateActions = (): void => {
+    const pid = activeProjectId || currentProjectId;
+    if (pid === '') {
+      setActionNotice('未产生可刷新的项目数据');
+      return;
+    }
+    refresh(pid);
+    setActionNotice(`已广播刷新（项目 ${pid}）`);
   };
 
   return (
@@ -1006,6 +1189,151 @@ export default function IngestPanel({ currentProjectId, onProjectActivated, onCl
                 )}
                 {task.state === 'failed' && (
                   <button style={BTN} onClick={() => void retryVerify(task.contentId)} disabled={verifyRunning}>
+                    重试
+                  </button>
+                )}
+                {task.state === 'ok' && task.warnings.length > 0 && (
+                  <span style={HINT} title={task.warnings.join('；')}>
+                    {task.warnings.length} 条提醒
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+
+    {/* ───── V4 批次 2：商业转化自动配置（为高推荐内容生成 RFQ 承接动作） ───── */}
+    <div style={PANEL_STYLE}>
+      <div style={ROW_STYLE}>
+        <span class="mono" style={HINT}>
+          商业转化自动配置（为高推荐内容生成 RFQ 承接动作）
+        </span>
+        <button style={BTN_PRIMARY} onClick={() => void startGenerateActions()} disabled={actionRunning}>
+          {actionRunning ? '生成队列运行中…' : '一键生成全部内容（RFQ 承接配置）'}
+        </button>
+        <button
+          style={BTN}
+          onClick={() => {
+            actionStopRef.current = true;
+          }}
+          disabled={!actionRunning}
+        >
+          停止生成
+        </button>
+        <button style={BTN} onClick={finishGenerateActions}>
+          完成
+        </button>
+        <label style={LABEL_STYLE}>
+          并发数
+          <select
+            style={FIELD}
+            value={String(actionConcurrency)}
+            disabled={actionRunning}
+            onChange={(e) => setActionConcurrency(Number.parseInt((e.currentTarget as HTMLSelectElement).value, 10))}
+          >
+            <option value="2">2</option>
+            <option value="3">3</option>
+          </select>
+        </label>
+        <label style={LABEL_STYLE}>
+          单条超时（秒）
+          <select
+            style={FIELD}
+            value={String(actionTimeoutSec)}
+            disabled={actionRunning}
+            onChange={(e) => setActionTimeoutSec(Number.parseInt((e.currentTarget as HTMLSelectElement).value, 10))}
+          >
+            <option value="60">60</option>
+            <option value="120">120</option>
+            <option value="180">180</option>
+          </select>
+        </label>
+        <span style={HINT}>项目：{activeProjectId || currentProjectId || '（未选择）'}</span>
+      </div>
+
+      {actionError !== '' && <span style={ERR}>{actionError}</span>}
+      {actionNotice !== '' && <span style={HINT}>{actionNotice}</span>}
+
+      {actionTasks.length === 0 && actionError === '' && (
+        <p style={HINT}>
+          点击「一键生成全部内容」：拉取当前项目 contents，逐条 POST /api/ingest/generate-action，仅为 citations 已引用（cited=true）的内容生成定制 CTA、真实探测的询盘 landingUrl、SLA 24h 与 5 步 rfqFunnel，幂等写入 actions；未被引用内容自动跳过（零写入）。
+        </p>
+      )}
+
+      {actionTasks.length > 0 && (
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="height:8px;border-radius:999px;background:var(--line);overflow:hidden">
+              <div
+                style={`height:100%;width:${actionProgress}%;background:var(--accent-strong,#0f766e);transition:width .2s`}
+              />
+            </div>
+            <span style={HINT}>
+              生成进度 {actionDone}/{actionTotal}（{actionProgress}%）· 已生成 {generatedCount} · 跳过未引用{' '}
+              {skippedCount} · 失败 {actionFailedCount}
+            </span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px">
+            {actionTasks.map((task) => (
+              <div style="display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px">
+                <span class="mono" style="font-size:11px;color:var(--muted)" title={task.contentId}>
+                  {task.contentId}
+                </span>
+                <span
+                  style="font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+                  title={task.url || task.title}
+                >
+                  {task.title || task.url || '（无标题）'}
+                </span>
+                <span style={`font-size:12px;color:${ACTION_STATE_LABEL[task.state].color}`}>
+                  {ACTION_STATE_LABEL[task.state].text}
+                </span>
+                {task.state === 'ok' && task.skipped && (
+                  <span
+                    class="mono"
+                    style="font-size:11px;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:#a16207"
+                  >
+                    未被引用 · 跳过
+                  </span>
+                )}
+                {task.state === 'ok' && !task.skipped && task.cta !== '' && (
+                  <span
+                    style="font-size:12px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+                    title={task.cta}
+                  >
+                    CTA：{task.cta}
+                  </span>
+                )}
+                {task.state === 'ok' && !task.skipped && task.landingUrl !== '' && (
+                  <span
+                    class="mono"
+                    style="font-size:11px;color:var(--muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+                    title={task.landingUrl}
+                  >
+                    {task.landingUrl}
+                  </span>
+                )}
+                {task.state === 'ok' && !task.skipped && (
+                  <span
+                    class="mono"
+                    style="font-size:11px;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:#0f766e"
+                  >
+                    SLA {task.slaHours}h
+                  </span>
+                )}
+                {task.state === 'failed' && (
+                  <span
+                    style={`${ERR};max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap`}
+                    title={task.error}
+                  >
+                    {task.error}
+                  </span>
+                )}
+                {task.state === 'failed' && (
+                  <button style={BTN} onClick={() => void retryGenerateAction(task.contentId)} disabled={actionRunning}>
                     重试
                   </button>
                 )}

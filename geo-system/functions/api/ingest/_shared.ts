@@ -31,11 +31,11 @@ import type { ModuleKey } from '../../../src/lib/schemas.ts';
 export type IngestEnv = ApiContext['env'] & AiEnv & { AI_FANOUT_BUDGET_MS?: string };
 
 /**
- * 入库模块白名单：V2 五模块 + V3 收录 / 引用检测两模块。
- * ID 前缀取自 src/lib/validate-rules.ts 的 RULES（indexations=idx / citations=cit）。
+ * 入库模块白名单：V2 五模块 + V3 收录 / 引用检测两模块 + V4 商业转化动作模块。
+ * ID 前缀取自 src/lib/validate-rules.ts 的 RULES（indexations=idx / citations=cit / actions=act）。
  */
 export const INGEST_MODULES = [
-  'entities', 'evidences', 'contents', 'demands', 'intents', 'indexations', 'citations',
+  'entities', 'evidences', 'contents', 'demands', 'intents', 'indexations', 'citations', 'actions',
 ] as const;
 export type IngestModule = (typeof INGEST_MODULES)[number];
 
