@@ -186,6 +186,46 @@ const ACTION_STATE_LABEL: Record<ActionState, { text: string; color: string }> =
   failed: { text: '失败', color: '#991b1b' },
 };
 
+/** V5 批次 2：全局治理与度量自动生成（POST /api/ingest/generate-governance，单请求 4 模块） */
+type GovernanceModuleKey = 'scenarios' | 'competitors' | 'compliance' | 'measurements';
+
+interface GovernanceCounts {
+  scenarios: number;
+  competitors: number;
+  compliance: number;
+  measurements: number;
+}
+
+/** 后端 skippedModules：缺前置记录时对应模块跳过（零写入，不写假引用） */
+type GovernanceSkippedModules = Record<GovernanceModuleKey, boolean>;
+
+interface GovernanceResult {
+  period: string;
+  skipped: boolean;
+  reason: string;
+  counts: GovernanceCounts;
+  skippedModules: GovernanceSkippedModules;
+  warnings: string[];
+}
+
+interface GenerateGovernanceApiResult {
+  ok: true;
+  projectId?: string;
+  skipped?: boolean;
+  reason?: string;
+  period?: string;
+  counts?: Partial<GovernanceCounts>;
+  skippedModules?: Partial<GovernanceSkippedModules>;
+  warnings?: string[];
+}
+
+const GOVERNANCE_MODULES: { key: GovernanceModuleKey; label: string }[] = [
+  { key: 'scenarios', label: 'scenarios 场景' },
+  { key: 'competitors', label: 'competitors 竞品' },
+  { key: 'compliance', label: 'compliance 合规' },
+  { key: 'measurements', label: 'measurements 度量' },
+];
+
 const BTN =
   'padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit;font:inherit;font-size:13px;cursor:pointer';
 const BTN_PRIMARY =
@@ -243,6 +283,11 @@ export default function IngestPanel({ currentProjectId, onProjectActivated, onCl
   const [actionError, setActionError] = useState('');
   const [actionNotice, setActionNotice] = useState('');
   const actionStopRef = useRef(false);
+  // V5 批次 2：全局治理与度量自动生成（POST /api/ingest/generate-governance，单次超时 180s）
+  const [govRunning, setGovRunning] = useState(false);
+  const [govError, setGovError] = useState('');
+  const [govNotice, setGovNotice] = useState('');
+  const [govResult, setGovResult] = useState<GovernanceResult | null>(null);
 
   const selectedCount = tasks.filter((task) => task.selected).length;
   const doneCount = tasks.filter((task) => task.selected && (task.state === 'ok' || task.state === 'failed')).length;
@@ -266,6 +311,11 @@ export default function IngestPanel({ currentProjectId, onProjectActivated, onCl
   const generatedCount = actionTasks.filter((task) => task.state === 'ok' && !task.skipped).length;
   const skippedCount = actionTasks.filter((task) => task.state === 'ok' && task.skipped).length;
   const actionFailedCount = actionTasks.filter((task) => task.state === 'failed').length;
+
+  const govTotal =
+    govResult === null
+      ? 0
+      : GOVERNANCE_MODULES.reduce((sum, item) => sum + govResult.counts[item.key], 0);
 
   const setDraftField = (key: keyof ProjectDraft, value: string): void => {
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -774,6 +824,72 @@ export default function IngestPanel({ currentProjectId, onProjectActivated, onCl
     }
     refresh(pid);
     setActionNotice(`已广播刷新（项目 ${pid}）`);
+  };
+
+  // ───────── V5 批次 2：全局治理与度量自动生成（单请求补齐剩余 4 模块） ─────────
+
+  /** 一键生成治理与度量：POST /api/ingest/generate-governance { projectId }（单次超时 180s） */
+  const startGovernance = async (): Promise<void> => {
+    if (govRunning) return;
+    const pid = activeProjectId || currentProjectId;
+    if (pid === '') {
+      setGovError('当前未选中项目：请先在上方选择项目');
+      return;
+    }
+    setGovError('');
+    setGovNotice('');
+    setGovRunning(true);
+    try {
+      const data = await postJson<GenerateGovernanceApiResult>(
+        '/api/ingest/generate-governance',
+        { projectId: pid },
+        180_000,
+      );
+      const counts = data.counts ?? {};
+      const skippedModules = data.skippedModules ?? {};
+      const view: GovernanceResult = {
+        period: String(data.period ?? ''),
+        skipped: data.skipped === true,
+        reason: String(data.reason ?? ''),
+        counts: {
+          scenarios: Number(counts.scenarios ?? 0) || 0,
+          competitors: Number(counts.competitors ?? 0) || 0,
+          compliance: Number(counts.compliance ?? 0) || 0,
+          measurements: Number(counts.measurements ?? 0) || 0,
+        },
+        skippedModules: {
+          scenarios: skippedModules.scenarios === true,
+          competitors: skippedModules.competitors === true,
+          compliance: skippedModules.compliance === true,
+          measurements: skippedModules.measurements === true,
+        },
+        warnings: Array.isArray(data.warnings) ? data.warnings.map((item) => String(item)) : [],
+      };
+      setGovResult(view);
+      const total =
+        view.counts.scenarios + view.counts.competitors + view.counts.compliance + view.counts.measurements;
+      setGovNotice(
+        view.skipped
+          ? `本轮零写入（${view.reason || 'nothing-to-write'}）· 项目 ${pid}`
+          : `已写入 ${total} 条治理与度量记录（${view.period || '—'}）· 项目 ${pid}`,
+      );
+      refresh(pid);
+    } catch (err) {
+      setGovError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setGovRunning(false);
+    }
+  };
+
+  /** 成功后点击「完成」：再次广播刷新，首页实时 KPI 看板 12 / 12 全模块对齐 */
+  const finishGovernance = (): void => {
+    const pid = activeProjectId || currentProjectId;
+    if (pid === '') {
+      setGovNotice('未产生可刷新的项目数据');
+      return;
+    }
+    refresh(pid);
+    setGovNotice(`已广播刷新（项目 ${pid}）：首页 KPI 看板 12 / 12 全模块对齐`);
   };
 
   return (
@@ -1345,6 +1461,85 @@ export default function IngestPanel({ currentProjectId, onProjectActivated, onCl
               </div>
             ))}
           </div>
+        </div>
+      )}
+    </div>
+
+    {/* ───── V5 批次 2：全局治理与度量自动生成（补齐剩余 4 模块） ───── */}
+    <div style={PANEL_STYLE}>
+      <div style={ROW_STYLE}>
+        <span class="mono" style={HINT}>
+          全局治理与度量自动生成（补齐剩余 4 模块）
+        </span>
+        <button style={BTN_PRIMARY} onClick={() => void startGovernance()} disabled={govRunning}>
+          {govRunning
+            ? '生成中…'
+            : '一键生成治理与度量（scenarios / competitors / compliance / measurements）'}
+        </button>
+        <button style={BTN} onClick={finishGovernance}>
+          完成
+        </button>
+        <span style={HINT}>项目：{activeProjectId || currentProjectId || '（未选择）'}</span>
+      </div>
+
+      {govError !== '' && (
+        <div style={ROW_STYLE}>
+          <span style={ERR}>生成失败：{govError}</span>
+          <button style={BTN} onClick={() => void startGovernance()} disabled={govRunning}>
+            重试
+          </button>
+        </div>
+      )}
+      {govNotice !== '' && <span style={HINT}>{govNotice}</span>}
+
+      {govResult === null && govError === '' && (
+        <p style={HINT}>
+          点击「一键生成治理与度量」：单次 POST /api/ingest/generate-governance，一次提炼 scenarios / competitors /
+          compliance 并确定性生成当前月度 measurements 基线，4 模块在同一事务内幂等写入；缺少前置记录的模块自动跳过（skipped，零写入、不写假引用）。写入成功后自动广播刷新，首页实时 KPI 看板达成 12 / 12 全模块健康绿灯。
+        </p>
+      )}
+
+      {govResult !== null && (
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style={CARD_STYLE}>
+            {GOVERNANCE_MODULES.map((item) => (
+              <div style={STAT_STYLE}>
+                <span style={HINT}>{item.label}</span>
+                <b
+                  class="mono"
+                  style={`font-size:16px;color:${govResult.skippedModules[item.key] ? '#a16207' : '#15803d'}`}
+                >
+                  {govResult.counts[item.key]} 条
+                </b>
+                <span class="mono" style={HINT}>
+                  {govResult.skippedModules[item.key]
+                    ? 'skipped · 已跳过（零写入）'
+                    : `写入 ${govResult.counts[item.key]} 条`}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <span style={HINT}>
+            统计周期：{govResult.period || '—'} · 4 模块合计写入 {govTotal} 条
+          </span>
+
+          {govResult.skipped && (
+            <span class="mono" style="font-size:12px;color:#a16207">
+              skipped: true · 本轮零写入（{govResult.reason || 'nothing-to-write'}）
+            </span>
+          )}
+
+          {govResult.warnings.length > 0 && (
+            <div style="display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px">
+              <span class="mono" style={HINT}>
+                warnings（{govResult.warnings.length}）
+              </span>
+              {govResult.warnings.map((item) => (
+                <span style="font-size:12px;color:#a16207">· {item}</span>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

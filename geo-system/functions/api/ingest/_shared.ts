@@ -414,8 +414,11 @@ export const normalizeKey = (value: string): string =>
     .replace(/[^\p{L}\p{N} ]+/gu, '')
     .trim();
 
-/** 确定性业务 ID：`${prefix}-${sha256(finalUrl|module|key).slice(0,10)}`，重复抓取必然命中同一行 */
-export async function stableId(module: IngestModule, finalUrl: string, key: string): Promise<string> {
+/**
+ * 确定性业务 ID：`${prefix}-${sha256(finalUrl|module|key).slice(0,10)}`，重复抓取必然命中同一行。
+ * V5：module 放宽为 ModuleKey（12 模块全量），前缀仍取自 validate-rules.ts 的 RULES（sce / cmp / cpl / msr 已存在）。
+ */
+export async function stableId(module: ModuleKey, finalUrl: string, key: string): Promise<string> {
   const prefix = RULES[module]?.prefix ?? 'rec';
   const hex = await hashHex(`${finalUrl}|${module}|${normalizeKey(key)}`);
   return `${prefix}-${hex.slice(0, 10)}`;
@@ -425,7 +428,8 @@ export const nowIso = (): string => new Date().toISOString();
 
 export interface UpsertInput {
   projectId: string;
-  module: IngestModule;
+  /** V5：放宽为 ModuleKey（12 模块全量）；upsertRecordStatement 内已按 ModuleKey 走 Zod 校验 */
+  module: ModuleKey;
   id: string;
   payload: Record<string, unknown>;
   now: string;
